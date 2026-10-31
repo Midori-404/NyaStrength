@@ -1,0 +1,336 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { router } from 'expo-router';
+import { useEffect, useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { NOTE_CATEGORY_LABELS } from '@/core/domain/workout';
+import {
+  BLOCK_KIND_LABELS,
+  blockKind,
+  elapsedMs,
+  formatElapsed,
+  supersetLabels,
+} from '@/core/session/session';
+import { exerciseTotals, sumTotals } from '@/core/volume/volume';
+import { formatVolume } from '@/core/units/units';
+import { useRepositories } from '@/data/RepositoryProvider';
+import { useProfile } from '@/data/queries/profile';
+import { useActiveSession } from '@/data/queries/sessions';
+import { useServices } from '@/features/boot/ServicesProvider';
+import { ExerciseCard } from '@/features/workout/ExerciseCard';
+import { Keypad } from '@/features/workout/Keypad';
+import { RestTimerBar } from '@/features/workout/RestTimerBar';
+import { startWorkout } from '@/features/workout/startWorkout';
+import { useWorkoutController } from '@/features/workout/useWorkoutController';
+import { useWorkoutUi } from '@/features/workout/uiStore';
+import { useNow } from '@/lib/hooks/useNow';
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Text,
+  colors,
+  dialogs,
+  radius,
+  spacing,
+  toast,
+} from '@/ui';
+
+const KEEP_AWAKE_TAG = 'active-workout';
+
+const FIELD_TITLES = {
+  weight: 'Weight',
+  reps: 'Reps',
+  rir: 'Reps in reserve (0–10)',
+  rpe: 'RPE (1–10)',
+  duration: 'Seconds',
+} as const;
+
+export default function ActiveWorkoutScreen() {
+  const repos = useRepositories();
+  const { restTimer } = useServices();
+  const sessionQuery = useActiveSession();
+  const profile = useProfile();
+  const session = sessionQuery.data ?? null;
+  const c = useWorkoutController(session, profile.data);
+  const editing = useWorkoutUi((s) => s.editing);
+  const upNextSetId = useWorkoutUi((s) => s.upNextSetId);
+  const prefs = profile.data?.trainingPrefs;
+  const now = useNow(1000, Boolean(session));
+
+  // Keep the screen on during the workout (user preference).
+  useEffect(() => {
+    if (!prefs?.keepScreenAwake) return;
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => undefined);
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => undefined);
+    };
+  }, [prefs?.keepScreenAwake]);
+
+  const labels = useMemo(() => supersetLabels(session?.exercises ?? []), [session?.exercises]);
+  const totals = useMemo(
+    () =>
+      sumTotals(
+        (session?.exercises ?? []).map((e) =>
+          exerciseTotals(e.sets, e.loadType, session?.bodyweightKg ?? null),
+        ),
+      ),
+    [session],
+  );
+
+  if (sessionQuery.isLoading) return <View style={styles.root} />;
+  if (!session) {
+    return (
+      <SafeAreaView style={styles.root}>
+        <View style={styles.headerRow}>
+          <IconButton
+            icon="chevron-down"
+            accessibilityLabel="Close"
+            onPress={() => router.back()}
+          />
+        </View>
+        <EmptyState
+          icon="barbell-outline"
+          title="No workout in progress"
+          action={<Button label="Start empty workout" onPress={() => startWorkout(repos)} />}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const unit = c.unit;
+  const editingExercise = editing
+    ? session.exercises.find((e) => e.id === editing.sessionExerciseId)
+    : undefined;
+  const editingSpec = editing && editingExercise ? c.specFor(editingExercise, editing.field) : null;
+
+  const finish = async () => {
+    await c.commit();
+    const completed = session.exercises.reduce(
+      (n, e) => n + e.sets.filter((s) => s.isCompleted).length,
+      0,
+    );
+    const unfinished = session.exercises.reduce(
+      (n, e) => n + (e.skipped ? 0 : e.sets.filter((s) => !s.isCompleted).length),
+      0,
+    );
+    if (completed === 0) {
+      toast.show('Complete at least one set, or cancel the workout.', { tone: 'error' });
+      return;
+    }
+    const ok = await dialogs.confirm({
+      title: 'Finish workout?',
+      message: unfinished
+        ? `${unfinished} unfinished set${unfinished === 1 ? '' : 's'} will be discarded.`
+        : 'Great work. Your workout will be saved.',
+      confirmLabel: 'Finish workout',
+    });
+    if (!ok) return;
+    try {
+      useWorkoutUi.getState().setEditing(null);
+      useWorkoutUi.getState().setUpNext(null);
+      await repos.sessions.finish(session.id);
+      await restTimer.getState().skip();
+      router.replace({ pathname: '/session/[id]/summary', params: { id: session.id, fresh: '1' } });
+    } catch (error) {
+      toast.error(error);
+    }
+  };
+
+  const cancel = async () => {
+    const ok = await dialogs.confirm({
+      title: 'Cancel workout?',
+      message: 'Everything logged in this workout will be deleted.',
+      confirmLabel: 'Cancel workout',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      useWorkoutUi.getState().setEditing(null);
+      await repos.sessions.cancel(session.id);
+      await restTimer.getState().skip();
+      router.back();
+    } catch (error) {
+      toast.error(error);
+    }
+  };
+
+  const rename = async () => {
+    const name = await dialogs.prompt({
+      title: 'Workout name',
+      initialValue: session.name,
+      validate: (v) => (v.trim() ? null : 'Enter a name'),
+    });
+    if (name !== null) repos.sessions.rename(session.id, name).catch(toast.error);
+  };
+
+  const paused = session.status === 'paused';
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']} testID="active-workout">
+      <View style={styles.headerRow}>
+        <IconButton
+          icon="chevron-down"
+          accessibilityLabel="Minimise workout"
+          onPress={() => router.back()}
+        />
+        <Pressable
+          role="button"
+          aria-label="Rename workout"
+          onPress={() => void rename()}
+          style={styles.titleArea}
+        >
+          <Text variant="title" numberOfLines={1}>
+            {session.name}
+          </Text>
+          <Text variant="caption" tone={paused ? 'secondary' : 'accent'} numeric testID="elapsed">
+            {paused ? 'Paused · ' : ''}
+            {formatElapsed(elapsedMs(session, now))}
+          </Text>
+        </Pressable>
+        <IconButton
+          icon={paused ? 'play' : 'pause'}
+          accessibilityLabel={paused ? 'Resume workout' : 'Pause workout'}
+          onPress={() =>
+            (paused ? repos.sessions.resume(session.id) : repos.sessions.pause(session.id)).catch(
+              toast.error,
+            )
+          }
+        />
+        <Button label="Finish" onPress={() => void finish()} testID="finish-workout" />
+      </View>
+      <View style={styles.stats}>
+        <Text variant="caption" tone="secondary" numeric>
+          {formatVolume(totals.volumeKg, unit)} {unit} · {totals.sets} set
+          {totals.sets === 1 ? '' : 's'} · {totals.reps} rep{totals.reps === 1 ? '' : 's'}
+        </Text>
+      </View>
+
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        testID="workout-scroll"
+      >
+        {session.exercises.length === 0 ? (
+          <EmptyState
+            icon="add-circle-outline"
+            title="Add your first exercise"
+            message="Pick exercises from the library to start logging."
+          />
+        ) : null}
+        {session.exercises.map((e) => {
+          const label = labels.get(e.id);
+          return (
+            <ExerciseCard
+              key={e.id}
+              exercise={e}
+              unit={unit}
+              showRir={prefs?.showRir ?? true}
+              showRpe={prefs?.showRpe ?? false}
+              supersetLabel={
+                label
+                  ? `${BLOCK_KIND_LABELS[blockKind(label.size)]} ${label.letter}${label.index + 1}`
+                  : null
+              }
+              defaultRestSeconds={profile.data?.defaultRestSeconds ?? 120}
+              editingSetId={editing?.sessionExerciseId === e.id ? editing.setId : null}
+              editingField={editing?.sessionExerciseId === e.id ? editing.field : null}
+              editingBuffer={editing?.sessionExerciseId === e.id ? editing.buffer : null}
+              upNextSetId={upNextSetId}
+              onMenu={c.exerciseMenu}
+              onAddSet={c.addSet}
+              onNoteMenu={c.noteMenu}
+              onSkipToggle={c.skipToggle}
+              onFocusCell={c.focusCell}
+              onToggleComplete={c.toggleComplete}
+              onSetMenu={c.setMenu}
+              onCopyPrevious={c.copyPrevious}
+            />
+          );
+        })}
+
+        <Button
+          label="Add exercises"
+          variant="secondary"
+          size="lg"
+          onPress={() =>
+            router.push({
+              pathname: '/exercises/pick',
+              params: { target: 'session', sessionId: session.id },
+            })
+          }
+          testID="add-exercises"
+        />
+
+        <View style={styles.notes}>
+          {session.notes.map((n) => (
+            <Pressable
+              key={n.id}
+              role="button"
+              onPress={() => c.noteMenu(n.id)}
+              style={styles.note}
+              aria-label={`Workout note: ${n.body}`}
+            >
+              <Text variant="caption" tone="secondary">
+                {NOTE_CATEGORY_LABELS[n.category].toUpperCase()}
+              </Text>
+              <Text variant="bodySmall">{n.body}</Text>
+            </Pressable>
+          ))}
+          <Button label="Add workout note" variant="ghost" onPress={() => c.addNoteFlow(null)} />
+        </View>
+
+        <Button
+          label="Cancel workout"
+          variant="danger"
+          onPress={() => void cancel()}
+          testID="cancel-workout"
+        />
+      </ScrollView>
+
+      {editing && editingSpec ? (
+        <Keypad
+          title={`${FIELD_TITLES[editing.field]}${editing.field === 'weight' ? ` (${unit})` : ''}`}
+          value={editing.buffer}
+          placeholder="–"
+          allowDecimal={editingSpec.decimals > 0}
+          stepLabel={String(editingSpec.step)}
+          onKey={c.pressKey}
+          onStep={c.step}
+          onNext={c.next}
+          onDone={c.done}
+          onPlates={
+            editing.field === 'weight' && editingExercise?.equipment === 'barbell'
+              ? c.openPlates
+              : undefined
+          }
+        />
+      ) : null}
+      <RestTimerBar />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  flex: { flex: 1 },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  titleArea: { flex: 1 },
+  stats: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  list: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl * 2 },
+  notes: { gap: spacing.sm },
+  note: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, gap: 2 },
+});

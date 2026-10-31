@@ -9,7 +9,7 @@ const shared = {
   setupFilesAfterEnv: [],
   // jest-expo's default list plus ESM-only packages we use (uuid v14+).
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@shopify/.*|@gorhom/.*|uuid)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@shopify/.*|uuid|standard-navigation)',
   ],
 };
 
@@ -20,7 +20,7 @@ module.exports = {
       displayName: 'logic',
       testEnvironment: 'node',
       testMatch: [
-        '<rootDir>/src/{core,db,data,lib,sync,services}/**/*.test.ts',
+        '<rootDir>/src/{core,db,data,lib,sync,services,features}/**/*.test.ts',
         '<rootDir>/tests/**/*.test.ts',
       ],
     },
@@ -28,6 +28,7 @@ module.exports = {
       ...shared,
       displayName: 'ui',
       testMatch: ['<rootDir>/src/**/*.test.tsx'],
+      setupFilesAfterEnv: ['<rootDir>/jest.setup.ui.js'],
     },
   ],
 };

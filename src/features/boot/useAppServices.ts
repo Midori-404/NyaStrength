@@ -5,6 +5,7 @@ import type { MigrationBundle } from '@/db/migrate';
 import migrations from '@/db/migrations/migrations';
 import { systemClock } from '@/db/types';
 import { createAppServices, type AppServices } from './createAppServices';
+import { createDeviceNotifier } from './deviceNotifier';
 
 export type BootState =
   | { status: 'loading' }
@@ -23,7 +24,9 @@ export function useAppServices(): BootState & { retry: () => void } {
     let cancelled = false;
     let services: AppServices | null = null;
     openAppDatabase()
-      .then((gate) => createAppServices(gate, migrations as MigrationBundle, systemClock))
+      .then((gate) =>
+        createAppServices(gate, migrations as MigrationBundle, systemClock, createDeviceNotifier),
+      )
       .then((created) => {
         services = created;
         if (cancelled) {

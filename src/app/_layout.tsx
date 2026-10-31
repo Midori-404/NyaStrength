@@ -14,10 +14,14 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RepositoryProvider } from '@/data/RepositoryProvider';
+import { ServicesProvider } from '@/features/boot/ServicesProvider';
 import { useAppServices } from '@/features/boot/useAppServices';
-import { ErrorState, colors } from '@/ui';
+import { RestTimerWatcher } from '@/features/workout/RestTimerWatcher';
+import { initNotifications } from '@/services/restNotifications';
+import { ErrorState, OverlayHost, colors } from '@/ui';
 
 void SplashScreen.preventAutoHideAsync();
+initNotifications();
 
 const navigationTheme = {
   ...DarkTheme,
@@ -75,15 +79,21 @@ export default function RootLayout() {
         <ThemeProvider value={navigationTheme}>
           <QueryClientProvider client={services.queryClient}>
             <RepositoryProvider repositories={services.repositories}>
-              <StatusBar style="light" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.bg },
-                }}
-              >
-                <Stack.Screen name="(tabs)" />
-              </Stack>
+              <ServicesProvider services={services}>
+                <StatusBar style="light" />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.bg },
+                  }}
+                >
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="session/active" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="exercises/pick" options={{ presentation: 'modal' }} />
+                </Stack>
+                <RestTimerWatcher />
+                <OverlayHost />
+              </ServicesProvider>
             </RepositoryProvider>
           </QueryClientProvider>
         </ThemeProvider>

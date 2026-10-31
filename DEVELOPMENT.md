@@ -2,13 +2,13 @@
 
 ## Current phase
 
-**Phase 2 (project setup and foundation) is complete.** It is waiting for your approval before Phase 3 (core workout features) starts.
+**Phase 3 (core workout features) is complete.** It is waiting for your approval before Phase 4 (analytics) starts.
 
 | Phase                    | Status                         |
 | ------------------------ | ------------------------------ |
 | 1 Planning               | ✅ Approved                    |
-| 2 Setup and foundation   | ✅ Complete, awaiting approval |
-| 3 Core workout features  | ⏳ Not started                 |
+| 2 Setup and foundation   | ✅ Complete                    |
+| 3 Core workout features  | ✅ Complete, awaiting approval |
 | 4 Analytics              | ⏳ Not started                 |
 | 5 Accounts, sync, export | ⏳ Not started                 |
 | 6 Polish and testing     | ⏳ Not started                 |
@@ -17,139 +17,210 @@
 
 ## Setup instructions
 
-Requirements: Node 20+ (developed on Node 22) and npm. You also need either the **Expo Go** app on your phone (SDK 58) or an iOS simulator or Android emulator.
+Requirements: Node 20+ (developed on Node 22) and npm. You also need the **Expo Go** app on your phone (SDK 58), or an iOS simulator or Android emulator.
 
 ```bash
-cd nyastrength
+git clone https://github.com/Midori-404/NyaStrength.git
+cd NyaStrength
 npm install
-npm start            # starts Metro; scan the QR code with Expo Go (Android) or the Camera app (iOS)
+npm start            # scan the QR code with Expo Go (Android) or the Camera app (iOS)
 ```
 
-Other commands:
+If your phone can't reach your computer on the same Wi-Fi, use `npx expo start --tunnel`.
 
-| Command                                                               | Purpose                                                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run verify`                                                      | Typecheck, lint (0 warnings allowed), format check, and the full test suite           |
-| `npm test`                                                            | Jest: the `logic` project (Node with real SQLite) and the `ui` project (React Native) |
-| `npm run typecheck` / `npm run lint` / `npm run format`               | Individual checks                                                                     |
-| `npm run db:generate`                                                 | Regenerate the SQL migration after editing `src/db/schema/*`                          |
-| `npm run seed:exercises -- <path/to/free-exercise-db/exercises.json>` | Rebuild the built-in exercise seed                                                    |
-| `npm run smoke:web`                                                   | Web export plus a Playwright smoke test (needs Playwright with Chromium installed)    |
-| `npm run web`                                                         | Run in a browser. Development preview only; the product targets iOS and Android       |
+| Command                                                               | Purpose                                                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `npm run verify`                                                      | Typecheck, lint (0 warnings allowed), format check, and the full test suite                |
+| `npm test`                                                            | Jest: `logic` (Node with real SQLite) and `ui` (React Native components over real SQLite)  |
+| `npm run db:generate`                                                 | Regenerate the SQL migration after editing `src/db/schema/*`                               |
+| `npm run seed:exercises -- <path/to/free-exercise-db/exercises.json>` | Rebuild the built-in exercise seed                                                         |
+| `npm run smoke:web`                                                   | Web export plus a Playwright smoke test of a full workout (needs Playwright with Chromium) |
+| `node scripts/generate-rest-sound.mjs`                                | Regenerate the rest-complete chime (`assets/sounds/rest-complete.wav`)                     |
 
 No accounts, API keys or `.env` are needed until Phase 5 (Supabase).
 
-### Manual check on a device (Phase 2)
+### Device checklist (Phase 3)
 
-1. Launch the app. The splash screen hides and the **Home** tab shows a greeting and today's date.
-2. Open each tab: Home, Workout, Progress, History, Profile. All five should render on the dark theme with the lime accent on the active tab.
-3. **Profile → Data** should show _Schema migrations: 1_ and _Built-in exercises: 684_.
-4. **Profile → Units**: tap _Pounds (lb)_, then force-quit and relaunch the app. _Pounds_ should still be selected.
+I can't run these in the cloud environment. Please try them on your phone.
+
+1. **Library:** Workout tab → the library icon. Search "bench", filter Chest + Barbell, and star an exercise. Open an exercise: its image loads (needs internet the first time) and the instructions show.
+2. **Custom exercise:** in the library, tap **+**, create one, then edit it and remove it.
+3. **Routine:**
+   - Workout tab → **New** → **New program** (e.g. PPL).
+   - Then **New** → **New routine**: name it, **Add exercises** (pick 3), set reps, weight and rest, and use an exercise's menu → **Superset with next exercise**. Save.
+   - Leaving with unsaved changes asks for confirmation.
+4. **Workout:**
+   - **Start workout** on the routine. Tap a weight cell, type with the keypad, tap **Next** for reps, then **Done**.
+   - Tap ✓. The set row turns lime, you feel a vibration, and the rest timer starts.
+   - Inside a superset, completing the first exercise moves "up next" to the second **without** starting rest.
+5. **Undo:** tap a lime ✓ again to un-complete it.
+6. **Background rest:**
+   - Start a 30 s rest and lock the phone. A **"Rest is over"** notification arrives (allow notifications when asked).
+   - With the app open, a chime plays instead.
+7. **Crash safety:** log a set, then force-quit the app. On reopening, the **Resume** bar is above the tabs, and the set and the running rest timer are still there.
+8. **Pause / Finish:** pause the workout, then log a set (it resumes automatically). Tap **Finish**, and the summary shows the duration, volume, sets and reps.
+9. **Plate calculator:**
+   - Enter 100 kg: the result is **25 + 15** per side.
+   - In **Edit**, set 25 kg to 0 pairs: the result becomes **20 + 20**.
+   - Enter 100.3: the nearest loadable weights are offered.
+10. **Second workout:** the same exercise shows **Previous** values (e.g. `100×5`). Tapping ✓ on an empty set logs exactly those values.
 
 ---
 
 ## Completed features
 
-### Phase 2
+### Phase 3: core workout features
 
-- **Project:** Expo SDK 58 (React Native 0.88, React 19.3) with TypeScript 6 in strict mode (`noUncheckedIndexedAccess`), Expo Router (routes in `src/app`), the `@/` path alias, ESLint (expo flat config, zero warnings allowed), Prettier and Jest (jest-expo, two projects).
-- **Database schema:** Drizzle definitions for all 18 local tables (15 synced and 3 device-only), with foreign keys, `ON DELETE` behaviour, indexes, CHECK constraints for every enum, range and invariant, sync columns (`created_at`, `updated_at`, `deleted_at`, `server_rev`, `_dirty`), and the generated migration `0000_init.sql`.
-- **Database runtime:**
-  - **Async drizzle driver.** The `sqlite-proxy` driver runs over expo-sqlite's async API on device and over better-sqlite3 in tests.
-  - **`DatabaseGate`.** Every database call goes through a serial queue, so transactions are atomic and isolated on the single connection.
-  - **Migrations.** All pending migrations apply in one transaction.
-  - **PRAGMAs.** WAL mode, `foreign_keys=ON`, and `synchronous=NORMAL`.
-- **Seed data:**
-  - **684 built-in exercises** from the public-domain _free-exercise-db_ (Unlicense), mapped to our 13 muscle groups and 9 equipment types. Common lifts are renamed to the names people search for, and 11 missing movements were written by hand.
-  - **Stable ids.** Each built-in exercise has a deterministic UUIDv5 id.
-  - **6 body-metric types** and a default **profile** row.
-  - **Versioning.** The seed is versioned and idempotent, and never touches user data.
-- **Domain modules:** enums (single source of truth); validated settings JSON (plate inventories, defaulting to a 20 kg or 45 lb bar with the requested plates); profile-update validation.
-- **Units module:** exact kg/lb (0.45359237) and cm/in conversion; rounding without float artefacts; snapping to a step; display formatting; validated parsing of weight and rep input (accepts a comma as decimal separator, enforces bounds); and weight stepping in the user's unit without drift.
-- **IDs:** UUIDv7 for records created on the device, and deterministic UUIDv5 for built-ins, favourites, PRs and badges.
-- **Data layer:**
-  - **Repositories:** profile, key/value store, and diagnostics.
-  - **Change bus:** events are emitted only after commit.
-  - **TanStack Query:** set up for local data (`networkMode: 'always'`), with invalidation driven by each query's `meta.tables`.
-  - **Errors:** `ValidationError` carries per-field messages, and `rootCause` unwraps drizzle's query errors.
-- **Design system:**
-  - **Tokens:** colour, spacing, radius, typography (Inter with tabular numerals), touch targets, motion.
-  - **Components:** Text, Button, IconButton, Card, ListRow, Chip, SegmentedControl, Screen, SectionHeader, EmptyState, StatTile, ErrorState.
-  - **Accessibility:** modern `role`/`aria-*` props, which work on iOS, Android and web.
-- **App shell:**
-  - **Boot gate:** the splash stays up while the database opens and migrates; a failure shows an error screen with a retry button.
-  - **Tabs:** five tabs with safe-area-aware sizing.
-  - **Working Profile features:** a **unit preference** saved to SQLite, and a **database health card**.
+- **Exercise library:**
+  - Search on every word (case-insensitive), with muscle filters that match the primary or a secondary muscle (primary matches listed first), equipment filters and a favourites filter. The list is virtualised (FlashList).
+  - **Favourites** use deterministic ids, so favouriting is idempotent and safe to sync.
+  - **Custom exercises:** create, edit and remove, with validation and a case-insensitive unique name. A custom exercise used in a routine or workout is **archived** rather than deleted, so history stays intact, and can be restored.
+  - **Detail screen:** illustration downloaded on demand and **cached on disk** (works offline after the first view), muscles, equipment, movement pattern, numbered instructions, and the exercise's workout history.
+- **Programs and routine builder:**
+  - **Programs:** the five split types (PPL, Upper/Lower, Full Body, Bro Split, Custom); rename, change type, delete (the routines are kept).
+  - **Routines:**
+    - Contents: name, day label and notes; exercises with per-set targets (reps min–max, weight, RIR) and set types (warm-up, working, drop, failure); rest per exercise; cues.
+    - Editing: reorder exercises; **supersets, tri-sets and giant sets**, labelled A1/A2; add and remove sets.
+    - Management: duplicate, move between programs, delete.
+  - Saving is **one atomic transaction**. The builder confirms before discarding unsaved changes, and superset groups are kept valid after every reorder or removal.
+- **Live workout logging:**
+  - **Set table:** Set · Previous · kg/lb · Reps · RIR (· RPE optional). The load column adapts to bodyweight, weighted, assisted and timed exercises.
+  - **Custom keypad:**
+    - Typing: digits, decimals, ± step (2.5 kg / 5 lb, 2 kg for dumbbells), **Next** field, **Done**.
+    - A shortcut opens the plate calculator from a barbell weight.
+    - The first keypress replaces the old value.
+  - **Saving:** every keystroke is saved to SQLite after 400 ms. Focus changes are synchronous, so fast typing can never land in the wrong field (see the bug fixes below).
+  - **One-tap completion:** an empty set is filled from the **previous workout's** values or the routine targets. Tapping ✓ again **undoes** it.
+  - **Missing values:** completing a set without one shows "Enter the reps first" and opens the keypad on that field.
+  - **"Up next":** a highlighted marker moves through sets, and through supersets round by round.
+  - **Exercise menu:** add a note, set rest time, move up/down, superset with next or remove from superset, **skip/unskip**, remove (with confirmation if sets are logged).
+  - **Set menu:** change the set type, delete the set.
+  - **Notes:** categorised (performance, fatigue, technique, injury, general), for an exercise or the whole workout; edit and delete.
+  - **Header:** rename, elapsed time (pauses excluded), pause/resume (logging a set while paused resumes the workout), live volume, sets and reps.
+  - **Finish:**
+    - Confirms first, discards unfinished sets, and keeps skipped exercises as a record.
+    - Computes the totals and opens the **summary**.
+    - Refuses to save an empty workout and offers **Cancel** instead.
+  - **Cancel** deletes the workout after confirmation.
+  - **Single active workout:** a second Start offers to resume the current workout instead of creating a duplicate.
+  - **Resume bar** above the tabs, with elapsed time and rest countdown.
+  - **Keep screen awake** during workouts (a setting).
+- **Rest timer:**
+  - **Start:** automatically after a set, or after the **last exercise of a superset round**. Manual presets of 30 s / 1 min / 1:30 / 2 min / 3 min.
+  - **Controls:** +15 s, +30 s, pause/resume, skip, and a progress bar.
+  - **Survives backgrounding, kills and reboots:** it is stored as an absolute end time and persisted in SQLite.
+  - **Background alert:** a **local notification** is scheduled for the end time and cancelled or rescheduled on every change. Permission is requested on first use, not at launch.
+  - **Foreground alert:** a **chime** (plays in silent mode and ducks music) plus **haptics**; the duplicate banner is suppressed.
+- **Plate calculator:**
+  - **Solver:** an exact bounded-knapsack solver. It uses the fewest plates, prefers heavier plates, respects how many pairs you own, and offers the nearest loadable weights below and above when a target is impossible.
+  - **Inputs:** kg and lb; bar presets (20/15/10/7 kg, 45/35/25/15 lb) or a custom bar; optional 2.5 kg / 5 lb collars.
+  - **Display:** a drawn barbell with competition plate colours.
+  - **Inventory:** editable (pairs per plate, add or remove sizes) and saved to your profile.
+- **Home:** resume or start a workout; "Up next" routines (least recently done first); the last 3 workouts, opening their summaries; shortcuts to tools.
+- **Profile → Training:** default rest time; auto-start rest; rest sound; vibration; keep screen on; show RIR and RPE columns. **Profile → Equipment** opens the plate inventory.
+- **UI components added:** Sheet, cross-platform dialogs (action sheet, confirm, prompt), toasts, TextField, NumberInput, Stepper, SwitchRow, Tag, and a back-button header on `Screen`.
+
+### Phase 2: foundation (summary)
+
+- **Project:** Expo SDK 58 with strict TypeScript, Expo Router, ESLint, Prettier and Jest.
+- **Database:**
+  - **Schema:** all 18 tables, with foreign keys, CHECK constraints and sync columns, plus a migration that runs atomically.
+  - **Access:** the async drizzle driver behind a serialising `DatabaseGate`.
+  - **Seed:** 684 built-in exercises from the public domain.
+- **Units:** exact kg/lb maths.
+- **Data layer:** repositories, a change bus and query invalidation.
+- **App:** the design system and the boot gate.
 
 ## Tests
 
-`npm run verify`: **10 suites, 98 tests, all passing.**
+`npm run verify`: **25 suites, 218 tests, all passing.** Typecheck, lint and formatting are clean.
 
-| Area                         | File                                         | What it covers                                                                                                                                                                                                                                          |
-| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit conversion              | `src/core/units/units.test.ts`               | Exact constants; lossless round-trip of every 0.25 lb from 0 to 1000 lb and every 0.25 kg from 0 to 500 kg; rounding; formatting; input parsing (valid and invalid); stepping without drift                                                             |
-| Schema and migrations        | `tests/db/schema.test.ts`                    | Bundle matches the files on disk; every table created; idempotent re-run; failing migration fully rolled back; foreign keys enabled; orphan rows rejected; cascade, restrict and set-null deletes; 14 CHECK-constraint cases; double precision          |
-| Seeding                      | `tests/db/schema.test.ts`                    | Deterministic ids; core lifts present; all 13 muscles and 9 equipment types covered; default profile; version skip; re-seed repairs built-ins without touching user data; a failure part-way leaves nothing behind and the next launch recovers         |
-| Gate concurrency             | `tests/data/gate.test.ts`                    | FIFO order even when a task fails; a failed transaction never rolls back a concurrent write; a read never sees uncommitted data                                                                                                                         |
-| Repositories and query layer | `tests/data/foundation.test.ts`              | Profile defaults, update, `updated_at` stamp, dirty flag, event emitted after commit; invalid input rejected with field errors and no write; corrupt JSON falls back to defaults; key/value store; diagnostics; change bus; targeted query invalidation |
-| Boot                         | `tests/data/boot.test.ts`                    | Cold start from an empty database; a relaunch keeps data                                                                                                                                                                                                |
-| UI integration               | `src/features/profile/UnitsSetting.test.tsx` | Tap → mutation → repository → SQLite → change bus → query refresh → UI; also picks up changes written elsewhere                                                                                                                                         |
-| Components                   | `src/ui/components/components.test.tsx`      | Button press, disabled and loading states; SegmentedControl change semantics                                                                                                                                                                            |
-| Helpers                      | `src/lib/*.test.ts`                          | UUIDv7 uniqueness, version and ordering; UUIDv5 stability; error unwrapping; greeting                                                                                                                                                                   |
+| Area                       | File                                                                                            | What it covers                                                                                                                                                                                                                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plate calculation          | `src/core/plates/plates.test.ts`                                                                | Spec example (100 kg = 25 + 15 per side); heavier-first; fractional plates; **beats greedy** with limited plates; pair limits; nearest weights; collars; pounds; property check over every 0.5 kg from 20 to 300 kg; speed                                                                |
+| Training volume            | `src/core/volume/volume.test.ts`                                                                | Σ (weight × reps) per set (not average weight × total reps); warm-ups and incomplete sets excluded; drop and failure sets; bodyweight, weighted and assisted loads; duration; missing values                                                                                              |
+| Rest timer behaviour       | `src/core/timer/restTimer.test.ts`, `src/features/workout/restTimerStore.test.ts`               | Absolute end time; time passes while suspended; add, pause, resume, skip; clamping; restore after restart; one notification scheduled, rescheduled and cancelled; single foreground alert; no double alert after backgrounding; ordered rapid taps; works without notification permission |
+| Session rules              | `src/core/session/session.test.ts`                                                              | Paused time excluded; superset / tri-set / giant-set flow (no rest within a round, rest after it); skipped exercises; suggestion fallback order; superset group normalisation                                                                                                             |
+| Workout creation           | `tests/data/sessions.test.ts`                                                                   | Empty or from a routine (targets, rest and supersets copied); time-of-day name; **double-tap start creates one workout**; set count mirrors the last session                                                                                                                              |
+| Set completion and editing | `tests/data/sessions.test.ts`                                                                   | Values and timestamps; **idempotent completion** (concurrent double tap); required values per exercise type; editing completed sets with validation; undo; add and remove with contiguous positions; previous performance only from finished workouts                                     |
+| Lifecycle and history      | `tests/data/sessions.test.ts`                                                                   | Pause, resume, auto-resume; finish totals (warm-ups excluded, bodyweight handled), unfinished sets discarded, skipped exercises kept; empty finish refused; cancel; recent workouts; exercise history                                                                                     |
+| Offline persistence        | `tests/data/sessions.test.ts`                                                                   | In-progress workout recovered **identically** by brand-new repositories (simulated restart); every write durable immediately                                                                                                                                                              |
+| Exercise library           | `tests/data/exercises.test.ts`                                                                  | Multi-word search; muscle and equipment filters; idempotent favourites; custom create, edit and validation; built-ins protected; delete vs archive vs restore                                                                                                                             |
+| Routines and programs      | `tests/data/routines.test.ts`, `src/features/routines/draftStore.test.ts`                       | Full save; edit and reorder without orphans; superset normalisation; validation; duplicate, move, delete; last performed; builder draft operations                                                                                                                                        |
+| Keypad and formatting      | `src/features/workout/keypad.test.ts`, `format.test.ts`                                         | Replace-on-first-key, decimals, limits, ± stepping, lb→kg on commit, field order; set and previous-value labels                                                                                                                                                                           |
+| **UI, full stack**         | `src/features/workout/ActiveWorkout.test.tsx`                                                   | Real screen over real SQLite: keypad entry saved; one-tap completion starts rest and schedules the notification; undo; missing-value guidance; previous-workout pre-fill; finish → summary with correct totals                                                                            |
+| UI regression              | `src/features/workout/keypadRace.test.tsx`                                                      | A digit typed immediately after "Next" goes to the new field                                                                                                                                                                                                                              |
+| UI: plates and builder     | `src/features/plates/PlateCalculator.test.tsx`, `src/features/routines/RoutineBuilder.test.tsx` | Results, nearest weights, inventory and bar saved to the profile; building and saving a routine with a superset; validation errors                                                                                                                                                        |
+| Phase 2 suites             | `tests/db`, `tests/data/{foundation,gate,boot}`, `src/lib`, `src/ui`                            | Schema, seeding, gate concurrency, repositories, boot, units, ids, errors, components (all still passing)                                                                                                                                                                                 |
 
 Further verification:
 
-- **Native bundles:** `expo export` for Android and iOS compiles to Hermes bytecode (about 6.1 MB each).
-- **Web smoke test** (`scripts/web-smoke/run.cjs`, Playwright and Chromium):
-  - The app boots to Home and every tab renders.
-  - Profile reads the seeded database (684 exercises).
-  - The unit preference persists across 5 reloads.
-  - No console errors.
-  - A separate 10-reload stress run passed 10 out of 10 times.
-- **expo-doctor:** 18 of 20 checks pass. The 2 that fail need `exp.host` and React Native Directory, which this sandbox's network blocks; they are not project problems.
+- **Native bundles:** `expo export` for iOS and Android compiles (Hermes bytecode, 6.7 MB each).
+- **Web smoke test** (`scripts/web-smoke/run.cjs`, real Chromium), **3 out of 3 runs passed**:
+  1. The app boots, all tabs render, and the seeded database is read.
+  2. The unit preference persists across reloads.
+  3. **A full workout:** start, add an exercise from the picker, type 100 × 5 on the keypad, complete the set, and the rest timer starts.
+  4. **After a reload** the workout, the completed set and the running rest timer are all still there.
+  5. Finish → the summary shows 500 kg volume.
+  6. The plate calculator gives 25 + 15 per side for 100 kg.
+  7. No console errors.
+- **Visual check:** screenshots of the workout, summary, plate calculator, library, builder, Workout tab and resume bar.
+
+### Bugs found and fixed during Phase 3 testing
+
+1. **`formatNumber(500, 0)` returned "5".** Zero-trimming also stripped the zeros of whole numbers. This affected volume figures, and the Phase 2 "maximum weight" message, which would have read "Maximum is 2 kg". The smoke test caught it; it is fixed, with regression tests.
+2. **Keypad race.** Tapping **Next** and then a digit before the previous value had saved sent the digit to the old field, and it was lost. Focus changes are now synchronous and saves happen afterwards. A regression test covers it.
+3. **Subqueries matched the wrong `id`.** In single-table queries, drizzle leaves outer columns unqualified, so the favourite flag was always false and the exercise count of recent workouts was 0. Subqueries now use qualified columns.
+4. **`ORDER BY 0`** was rejected by SQLite when no muscle filter was set.
+5. **Web layout:** the plate-calculator input overflowed its card; tab labels were clipped (fixed in Phase 2); set-table header alignment; "1 sets" grammar.
 
 ---
 
 ## Known issues and limitations
 
-1. **No iOS or Android runtime test in this environment.** The cloud container has no simulator. Native bundles compile, and the same JavaScript runs in the web smoke test, but the device checklist above still needs to be run on your phone.
-2. **Web is a development preview, not a target platform.**
-   - **Security headers.** expo-sqlite on web needs `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`.
-   - **One tab only.** Its OPFS storage allows only one open tab at a time.
-3. **App icon and splash image** are still Expo's placeholders. Branding assets are needed before release.
-4. **Exercise images** are not shown yet. `image_key` is stored per exercise; downloading and caching on demand comes with the exercise library in Phase 3.
-5. **Some dataset quirks.** A few dataset exercises have odd names or secondary muscles (for example, calves listed as a secondary muscle for squats). Curation can continue through `scripts/exercise-curation.ts`.
+1. **Not yet run on a real phone.** The checklist above (notifications, chime, haptics, keep-awake, gestures) needs your device. Everything else is covered by automated tests and the browser run.
+2. **Expo Go and notifications.** Local notifications work in Expo Go. A custom notification sound would need a development build, so the background alert uses the system sound; the in-app chime is custom.
+3. **Web is a development preview.** It needs COOP/COEP headers for expo-sqlite and works in one tab at a time. Notifications and haptics are disabled on web.
+4. **Placeholder branding.** The app icon and splash image are still Expo's placeholders.
+5. **Exercise images** need internet the first time each is viewed; after that they work offline from the cache. Exercises created by hand have no images.
+6. **Routine drafts live in memory until saved.** Leaving asks for confirmation, but force-quitting the app loses an unsaved routine. Logged workouts are always saved immediately.
+7. **Reordering** uses move up/down actions, not drag and drop. Drag-to-reorder is planned for Phase 6.
+8. **Phase 4 features are not there yet:** history editing, calendar, personal records, charts and progression suggestions. The History and Progress tabs say so.
 
 ## Remaining tasks
 
-- **Phase 3:**
-  - Exercise library: search, filters, favourites, custom exercises, image cache.
-  - Programs and routine builder, including supersets.
-  - Live workout logging: the set table, custom keypad, undo, notes, RIR and RPE.
-  - Session lifecycle and summary; recovery after a crash.
-  - Rest timer: notifications, sound, haptics, and running in the background.
-  - Plate calculator: bounded-knapsack solver and a visual bar.
-- **Phase 4:** history and calendar, PR engine and badges, exercise statistics, charts, overload suggestions, body metrics.
+- **Phase 4:**
+  - History list and calendar, search and filters, **editing past workouts** (which recalculates totals).
+  - **PR engine** and badges.
+  - Exercise statistics and estimated 1RM.
+  - Progress charts with date ranges.
+  - Progressive-overload suggestions.
+  - Body metrics and their charts.
 - **Phase 5:**
-  - Supabase: SQL migrations, row-level security, sync RPCs, and the delete-account function.
+  - Supabase: migrations, row-level security and sync RPCs.
   - Authentication flows.
   - Sync engine and status.
   - CSV and JSON export, and JSON restore.
-  - Reminders.
-- **Phase 6:** performance, accessibility and polish, and the full device checklist.
+  - Workout reminders.
+- **Phase 6:** performance with large histories, drag-to-reorder, accessibility pass, branding assets, and the full device checklist.
 
 ---
 
 ## Architectural decisions
 
-| Date       | Decision                                                                                                                                            | Why                                                                                                                                                                                                                                                                                                        |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-10-31 | D1–D9 from `docs/PLAN.md` approved                                                                                                                  | Approved by the user                                                                                                                                                                                                                                                                                       |
-| 2026-10-31 | Expo SDK 58; routes in `src/app`                                                                                                                    | Current SDK and its default router root                                                                                                                                                                                                                                                                    |
-| 2026-10-31 | **Repositories are asynchronous** (drizzle `sqlite-proxy`, with expo-sqlite's async API as transport). This replaces the plan's synchronous driver. | (1) On iOS and Android, queries run on a native background thread, so large analytics queries can't freeze the UI. (2) The synchronous web worker timed out on about 20 % of reads (measured). (3) The same drizzle driver runs in tests over better-sqlite3, so tests exercise the production query path. |
-| 2026-10-31 | **`DatabaseGate`** serialises all database access                                                                                                   | An async API on one connection could otherwise interleave statements into another caller's transaction, and a rollback would then discard their writes. Tests cover this.                                                                                                                                  |
-| 2026-10-31 | `user_id` is server-only; the device database has a single owner                                                                                    | Simpler local schema. Sync adds the owner, and server row-level security enforces it.                                                                                                                                                                                                                      |
-| 2026-10-31 | Built-in and custom exercises share one table (`is_builtin`)                                                                                        | Every foreign key points at one table. Built-ins use deterministic ids, identical everywhere.                                                                                                                                                                                                              |
-| 2026-10-31 | Timestamps stored as integer epoch milliseconds; weights as REAL kilograms                                                                          | Fast comparisons and ranges; lossless conversion between kg and lb                                                                                                                                                                                                                                         |
-| 2026-10-31 | Exercise seed is 684 exercises from the public-domain free-exercise-db, more than the ~250 planned                                                  | Better coverage at no licensing cost; the text adds about 0.75 MB to the bundle                                                                                                                                                                                                                            |
-| 2026-10-31 | Accessibility uses `role`/`aria-*` props                                                                                                            | react-native-web 0.21 no longer maps `accessibilityState`; the `aria-*` props work on every platform                                                                                                                                                                                                       |
+| Date       | Decision                                                                                                             | Why                                                                                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-31 | D1–D9 from `docs/PLAN.md` approved; Expo SDK 58, routes in `src/app`                                                 | Approved by the user                                                                                                                                                    |
+| 2026-10-31 | **Async repositories** (drizzle `sqlite-proxy` over expo-sqlite's async API) behind a serialising **`DatabaseGate`** | Queries run off the UI thread on device; the web worker's sync API timed out; tests run the same driver. The gate keeps transactions isolated on the single connection. |
+| 2026-10-31 | `user_id` server-only; one exercises table for built-in and custom; epoch-ms timestamps; REAL kg weights             | Simpler schema, single foreign keys, lossless kg/lb                                                                                                                     |
+| 2026-10-31 | 684-exercise public-domain seed                                                                                      | Better coverage at no licensing cost                                                                                                                                    |
+| 2026-10-31 | Accessibility via `role` / `aria-*`                                                                                  | Works on iOS, Android and web (react-native-web 0.21)                                                                                                                   |
+| 2026-10-31 | **Live workout writes every change straight to SQLite**; the UI updates optimistically via TanStack Query            | Instant feedback without ever holding workout data only in memory. Crash safety is tested.                                                                              |
+| 2026-10-31 | **Empty sets show previous/target values; ✓ fills them in**                                                          | Logging a set the same as last time is one tap. Requested in the spec as "copy previous" and "minimal interactions".                                                    |
+| 2026-10-31 | **Finishing discards unfinished sets, keeps skipped exercises, refuses empty workouts**                              | History contains only what was actually done; skipped exercises remain visible as a record                                                                              |
+| 2026-10-31 | **Volume, sets and reps exclude warm-ups**; bodyweight volume uses the body-weight snapshot when known               | Standard working-volume definition (documented in `src/core/volume/volume.ts`)                                                                                          |
+| 2026-10-31 | **Rest timer = absolute end time + persisted state + scheduled notification**                                        | The only approach that survives iOS/Android suspending JavaScript, app kills and reboots                                                                                |
+| 2026-10-31 | **Supersets:** contiguous exercises sharing a group id; rest only after the round                                    | Matches how supersets are trained; groups self-heal after reorder or removal                                                                                            |
+| 2026-10-31 | **Routine builder edits an in-memory draft and saves atomically**                                                    | Routines are plans, not logged data. Atomic save avoids half-edited routines; unsaved changes are guarded.                                                              |
+| 2026-10-31 | **Cross-platform dialogs and sheets built on RN `Modal`**; removed `@gorhom/bottom-sheet`                            | `Alert` is limited on Android (3 buttons) and a no-op on web; one fewer native dependency                                                                               |
+| 2026-10-31 | **Plate solver = bounded knapsack (suffix DP) in integer units**                                                     | Correct with limited inventories, where greedy fails; exact with fractional and pound plates; fast enough to run on every keystroke                                     |

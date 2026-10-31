@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router/js-tabs';
+import { BottomTabBar, Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ActiveWorkoutBar } from '@/features/workout/ActiveWorkoutBar';
 import { colors, fonts } from '@/ui';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -19,6 +20,12 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   return (
     <Tabs
+      tabBar={(props) => (
+        <>
+          <ActiveWorkoutBar />
+          <BottomTabBar {...props} />
+        </>
+      )}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.accent,

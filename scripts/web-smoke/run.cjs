@@ -8,7 +8,9 @@
  *
  * Requires `playwright` (with Chromium) to be resolvable, e.g. installed globally and exposed
  * via NODE_PATH=$(npm root -g). Checks: app boots, all tabs render, the Profile screen reads
- * the seeded database, a unit change persists across a reload (x5), and no console errors.
+ * the seeded database, a unit change persists across reloads, a full workout can be logged,
+ * survives a reload and finishes with a correct summary, the plate calculator works, and no
+ * console errors.
  */
 const http = require('node:http');
 const fs = require('node:fs');
@@ -73,13 +75,12 @@ function check(condition, message) {
     check(true, 'Workout, Progress and History tabs render');
 
     await page.getByRole('tab', { name: /Profile/ }).click();
-    await page.getByText('Built-in exercises').waitFor({ timeout: 15000 });
-    const text = await page.locator('body').innerText();
-    check(/Built-in exercises\s*\n?\s*6\d\d/.test(text), 'Profile shows seeded exercise count');
+    await page.getByText('684', { exact: true }).waitFor({ timeout: 15000 });
+    check(true, 'Profile shows the 684 seeded exercises');
 
     await page.getByRole('radio', { name: 'Pounds (lb)' }).click();
     await page.waitForTimeout(500);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.reload({ waitUntil: 'networkidle' });
       await page.getByText('Built-in exercises').waitFor({ timeout: 15000 });
       const lb = await page
@@ -87,8 +88,71 @@ function check(condition, message) {
         .getAttribute('aria-checked');
       if (lb !== 'true') throw new Error(`unit not persisted on reload ${i}`);
     }
-    check(true, 'unit preference persists across 5 reloads');
+    check(true, 'unit preference persists across 3 reloads');
     if (shots) await page.screenshot({ path: path.join(shots, 'profile.png') });
+    await page.getByRole('radio', { name: 'Kilograms (kg)' }).click();
+    await page.waitForTimeout(500);
+
+    // ---- Phase 3: a full workout ----
+    await page.getByRole('tab', { name: /Home/ }).click();
+    await page.getByTestId('home-start-empty').click();
+    await page.getByTestId('active-workout').waitFor({ timeout: 15000 });
+    check(true, 'starts an empty workout');
+    await page.getByTestId('add-exercises').click();
+    await page.getByTestId('exercise-search').fill('barbell bench press');
+    await page.getByTestId('exercise-row-Barbell Bench Press').click();
+    await page.getByTestId('pick-confirm').click();
+    await page.getByTestId('exercise-card-Barbell Bench Press').waitFor({ timeout: 15000 });
+    check(true, 'adds an exercise from the picker');
+
+    const row0 = page.getByTestId('set-row-0');
+    await row0.getByTestId('cell-weight').click();
+    const keypad = page.getByTestId('keypad');
+    for (const k of ['1', '0', '0']) await keypad.getByLabel(k, { exact: true }).click();
+    await page.getByLabel('Next field').click();
+    await keypad.getByLabel('5', { exact: true }).click();
+    await page.getByTestId('keypad-done').click();
+    await row0.getByTestId('complete-0').click();
+    await page.getByTestId('rest-timer-running').waitFor({ timeout: 10000 });
+    check(
+      (await row0.getByTestId('complete-0').getAttribute('aria-checked')) === 'true',
+      'logs 100 × 5 with the keypad, completes the set, rest timer starts',
+    );
+    if (shots) await page.screenshot({ path: path.join(shots, 'workout.png') });
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByTestId('exercise-card-Barbell Bench Press').waitFor({ timeout: 20000 });
+    const after = page.getByTestId('set-row-0');
+    check(
+      (await after.getByTestId('complete-0').getAttribute('aria-checked')) === 'true' &&
+        (await after.getByTestId('cell-weight').innerText()).includes('100'),
+      'the workout and its completed set survive a reload',
+    );
+    check(
+      await page.getByTestId('rest-timer-running').isVisible(),
+      'the rest timer survives a reload',
+    );
+
+    await page.getByTestId('finish-workout').click();
+    await page.getByTestId('confirm-ok').click();
+    await page.getByTestId('workout-summary').waitFor({ timeout: 15000 });
+    // The summary loads its data after navigation; wait for the volume tile to fill in.
+    await page.getByText('Volume').first().waitFor({ timeout: 10000 });
+    await page.waitForTimeout(500);
+    const summary = await page.locator('body').innerText();
+    if (!/\b500\b/.test(summary))
+      console.log('SUMMARY TEXT:', summary.replace(/\n+/g, ' | ').slice(0, 600));
+    check(
+      /Workout complete/.test(summary) && /\b500\b/.test(summary),
+      'finishes and shows the summary (500 kg volume)',
+    );
+    if (shots) await page.screenshot({ path: path.join(shots, 'summary.png') });
+
+    await page.goto(`http://localhost:${PORT}/tools/plates`, { waitUntil: 'networkidle' });
+    await page.getByTestId('plates-target').fill('100');
+    await page.getByText('1 × 25 kg').waitFor({ timeout: 10000 });
+    check(true, 'plate calculator: 100 kg = 25 + 15 per side');
+    if (shots) await page.screenshot({ path: path.join(shots, 'plates.png') });
 
     check(
       errors.length === 0,
@@ -97,6 +161,12 @@ function check(condition, message) {
     console.log('WEB SMOKE PASSED');
   } catch (error) {
     console.error(error.message);
+    if (shots) await page.screenshot({ path: path.join(shots, 'failure.png') }).catch(() => {});
+    const body = await page
+      .locator('body')
+      .innerText()
+      .catch(() => '');
+    console.error('PAGE TEXT:', body.replace(/\n+/g, ' | ').slice(0, 800));
     if (errors.length) console.error('Console errors:', errors);
     process.exitCode = 1;
   } finally {

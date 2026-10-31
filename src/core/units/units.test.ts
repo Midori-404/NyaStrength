@@ -5,6 +5,7 @@ import {
   displayWeight,
   formatLargeNumber,
   formatNumber,
+  formatVolume,
   formatWeight,
   fromCm,
   fromKg,
@@ -85,6 +86,13 @@ describe('rounding & formatting', () => {
     expect(formatNumber(224.999999)).toBe('225');
     expect(formatNumber(-0.0001)).toBe('0');
     expect(formatNumber(82.456, 1)).toBe('82.5');
+    // Regression: whole numbers with 0 decimals must keep their zeros (500 was shown as "5").
+    expect(formatNumber(500, 0)).toBe('500');
+    expect(formatNumber(1000, 0)).toBe('1000');
+    expect(formatNumber(100, 1)).toBe('100');
+    expect(formatNumber(0, 0)).toBe('0');
+    expect(formatNumber(10.0, 2)).toBe('10');
+    expect(displayWeight(500, 'kg', 0)).toBe('500');
   });
 
   it('groups thousands for large totals', () => {
@@ -151,5 +159,13 @@ describe('weight stepping', () => {
     let kg = toKg(45, 'lb');
     for (let i = 0; i < 100; i++) kg = stepWeightKg(kg, 5, 'lb');
     expect(displayWeight(kg, 'lb')).toBe('545');
+  });
+});
+
+describe('formatVolume', () => {
+  it('formats volume in the user unit with grouping', () => {
+    expect(formatVolume(500, 'kg')).toBe('500');
+    expect(formatVolume(12345.6, 'kg')).toBe('12,346');
+    expect(formatVolume(1000, 'lb')).toBe('2,205');
   });
 });

@@ -62,7 +62,9 @@ export function formatNumber(value: number, maxDecimals = 2): string {
   const rounded = roundDecimals(value, maxDecimals);
   // Avoid "-0"
   const safe = Object.is(rounded, -0) ? 0 : rounded;
-  return safe.toFixed(maxDecimals).replace(/\.?0+$/, '');
+  const fixed = safe.toFixed(maxDecimals);
+  // Trim trailing zeros of the DECIMAL part only ("500" must stay "500").
+  return fixed.includes('.') ? fixed.replace(/\.?0+$/, '') : fixed;
 }
 
 /** Display a stored kg value in the user's unit, e.g. "102.5". */
@@ -139,4 +141,9 @@ export function stepWeightKg(currentKg: number, deltaInUnit: number, unit: Weigh
   const current = fromKg(currentKg, unit);
   const next = Math.max(0, roundDecimals(current + deltaInUnit, 3));
   return toKg(next, unit);
+}
+
+/** Training volume in the user's unit with thousands grouping: 12345.6 kg → "12,346". */
+export function formatVolume(kg: number, unit: WeightUnit): string {
+  return formatLargeNumber(fromKg(kg, unit));
 }
