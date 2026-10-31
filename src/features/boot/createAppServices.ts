@@ -8,6 +8,15 @@ import { initializeDatabase } from '@/db/bootstrap';
 import type { DatabaseGate } from '@/db/gate';
 import type { MigrationBundle } from '@/db/migrate';
 import type { Clock } from '@/db/types';
+import { createCloudController, type CloudController } from '@/features/account/cloudController';
+import {
+  createReminderService,
+  unavailableScheduler,
+  type ReminderScheduler,
+  type ReminderService,
+} from '@/features/reminders/reminderService';
+import type { Cloud } from '@/services/cloud/types';
+import { createSyncEngine, type SyncEngine } from '@/sync/engine';
 import {
   createRestTimerStore,
   type RestNotifier,
@@ -20,7 +29,19 @@ export type AppServices = {
   repositories: Repositories;
   queryClient: QueryClient;
   restTimer: StoreApi<RestTimerStoreState>;
+  sync: SyncEngine;
+  account: CloudController;
+  reminders: ReminderService;
   dispose: () => void;
+};
+
+export type AppServicesOptions = {
+  gcTime?: number;
+  /** Cloud backend (Supabase in the app); null/absent = offline-only build. */
+  makeCloud?: (repositories: Repositories) => Cloud | null;
+  isOnline?: () => Promise<boolean>;
+  /** Local notifications for workout reminders (none in tests / on the web). */
+  reminderScheduler?: ReminderScheduler;
 };
 
 /** Notifier used when none is supplied (tests, platforms without notifications). */
@@ -39,7 +60,7 @@ export async function createAppServices(
   migrations: MigrationBundle,
   now: Clock,
   makeNotifier: (repositories: Repositories) => RestNotifier = () => silentNotifier,
-  options: { gcTime?: number } = {},
+  options: AppServicesOptions = {},
 ): Promise<AppServices> {
   await initializeDatabase(gate, migrations, now());
   const bus = new ChangeBus();
@@ -51,5 +72,32 @@ export async function createAppServices(
     now,
   });
   await restTimer.getState().hydrate();
-  return { gate, bus, repositories, queryClient: client, restTimer, dispose };
+  const sync = createSyncEngine({ gate, bus, now });
+  const account = createCloudController({
+    cloud: options.makeCloud?.(repositories) ?? null,
+    engine: sync,
+    data: repositories.data,
+    bus,
+    now,
+    isOnline: options.isOnline ?? (async () => true),
+    onWiped: () => restTimer.getState().skip(),
+  });
+  const reminders = createReminderService(
+    repositories,
+    options.reminderScheduler ?? unavailableScheduler,
+  );
+  return {
+    gate,
+    bus,
+    repositories,
+    queryClient: client,
+    restTimer,
+    sync,
+    account,
+    reminders,
+    dispose: () => {
+      account.dispose();
+      dispose();
+    },
+  };
 }

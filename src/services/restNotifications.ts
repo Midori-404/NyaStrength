@@ -35,21 +35,43 @@ export function initNotifications() {
       sound: 'default',
       vibrationPattern: [0, 250, 150, 250],
     }).catch((error) => console.warn('Notification channel failed', error));
+    Notifications.setNotificationChannelAsync('workout-reminders', {
+      name: 'Workout reminders',
+      // eslint-disable-next-line import/namespace -- re-exported enum the import plugin cannot follow; tsc verifies it
+      importance: Notifications.AndroidImportance.DEFAULT,
+      sound: 'default',
+    }).catch((error) => console.warn('Notification channel failed', error));
   }
 }
 
-async function ensurePermission(): Promise<boolean> {
+/**
+ * Whether notifications are allowed. ask=true shows the system prompt if the user hasn't
+ * decided yet. After a refusal the prompt is not shown again unless askAgain is set (an
+ * explicit action such as saving a reminder) and the system still allows asking.
+ */
+export async function notificationPermission(ask = true, askAgain = false): Promise<boolean> {
   if (Platform.OS === 'web') return false;
-  if (permission !== 'unknown') return permission === 'granted';
+  if (permission === 'granted') return true;
+  if (permission === 'denied' && !askAgain) return false;
   try {
     const current = await Notifications.getPermissionsAsync();
-    const status = current.granted ? current : await Notifications.requestPermissionsAsync();
+    if (current.granted) {
+      permission = 'granted';
+      return true;
+    }
+    if (!ask || !current.canAskAgain) {
+      if (!current.canAskAgain) permission = 'denied';
+      return false;
+    }
+    const status = await Notifications.requestPermissionsAsync();
     permission = status.granted ? 'granted' : 'denied';
   } catch {
     permission = 'denied';
   }
   return permission === 'granted';
 }
+
+const ensurePermission = () => notificationPermission(true, false);
 
 export async function scheduleRestNotification(
   endsAt: number,

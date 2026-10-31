@@ -241,6 +241,65 @@ function check(condition, message) {
     });
     check(true, 'Body weight can be logged');
 
+    // ---- Phase 5: export, restore, reminders, account (no cloud configured in this build) ----
+    await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+    await page.getByText('Cloud backup is not set up in this build').waitFor({ timeout: 15000 });
+    check(true, 'Profile explains that cloud backup is not configured');
+    const [csvDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('export-workouts').click(),
+    ]);
+    const csv = fs.readFileSync(await csvDownload.path(), 'utf8');
+    check(
+      /^nyastrength-workouts-\d{4}-\d{2}-\d{2}\.csv$/.test(csvDownload.suggestedFilename()) &&
+        /Barbell Bench Press,1,working,100,5/.test(csv),
+      'exports workouts as a CSV download',
+    );
+    const [backupDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('export-backup').click(),
+    ]);
+    const backupPath = await backupDownload.path();
+    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    check(
+      backup.format === 'nyastrength-backup' && backup.tables.workout_sessions.length === 1,
+      'exports a JSON backup download',
+    );
+    const backupFile = path.join(path.dirname(backupPath), 'backup.json');
+    fs.copyFileSync(backupPath, backupFile);
+    // Log a second workout, then restore the backup: only the first remains.
+    await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('home-start-empty').click();
+    await page.getByTestId('active-workout').waitFor({ timeout: 15000 });
+    await page.getByTestId('finish-workout').click();
+    await page
+      .getByTestId('confirm-ok')
+      .click()
+      .catch(() => {});
+    await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'),
+      page.getByTestId('restore-backup').click(),
+    ]);
+    await chooser.setFiles(backupFile);
+    await page.getByText('Replace all data on this device?').waitFor({ timeout: 10000 });
+    await page.getByTestId('confirm-ok').click();
+    await page.getByText('Restored 1 workout').waitFor({ timeout: 15000 });
+    await page.goto(`http://localhost:${PORT}/history`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid^="history-row-"]').first().waitFor({ timeout: 15000 });
+    check(
+      (await page.locator('[data-testid^="history-row-"]').count()) === 1,
+      'restores the backup through the browser file picker',
+    );
+    if (shots) await page.screenshot({ path: path.join(shots, 'history-restored.png') });
+
+    await page.goto(`http://localhost:${PORT}/reminders`, { waitUntil: 'networkidle' });
+    await page.getByText(/set them up in the iOS or Android app/).waitFor({ timeout: 10000 });
+    check(true, 'Reminders screen explains they are phone notifications');
+    await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+    await page.getByTestId('data-card').waitFor({ timeout: 10000 });
+    if (shots) await page.screenshot({ path: path.join(shots, 'profile-p5.png'), fullPage: true });
+
     check(
       errors.length === 0,
       `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`,

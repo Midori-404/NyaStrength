@@ -560,10 +560,31 @@ export function computeTotals(view: SessionView) {
 }
 
 /** Recomputes the cached totals of a workout from its sets (same rules as finishing). */
+/**
+ * Recalculates a workout's cached totals. Writes (and marks the row for upload) only when a
+ * total actually changed, so recomputing after a sync never creates needless uploads.
+ */
 export async function recomputeSessionTotals(db: Queryable, sessionId: string, now: number) {
   const view = await loadSession(db, sessionId);
   if (!view) return;
   const { total } = computeTotals(view);
+  const current = await db
+    .select({
+      volumeKg: workoutSessions.totalVolumeKg,
+      sets: workoutSessions.totalSets,
+      reps: workoutSessions.totalReps,
+    })
+    .from(workoutSessions)
+    .where(eq(workoutSessions.id, sessionId))
+    .get();
+  if (
+    current &&
+    Math.abs(current.volumeKg - total.volumeKg) < 1e-9 &&
+    current.sets === total.sets &&
+    current.reps === total.reps
+  ) {
+    return;
+  }
   await db
     .update(workoutSessions)
     .set({

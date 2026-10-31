@@ -14,6 +14,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RepositoryProvider } from '@/data/RepositoryProvider';
+import { CloudSyncWatcher } from '@/features/account/CloudSyncWatcher';
+import { ReminderWatcher } from '@/features/reminders/ReminderWatcher';
 import { ServicesProvider } from '@/features/boot/ServicesProvider';
 import { useAppServices } from '@/features/boot/useAppServices';
 import { RestTimerWatcher } from '@/features/workout/RestTimerWatcher';
@@ -92,6 +94,8 @@ export default function RootLayout() {
                   <Stack.Screen name="exercises/pick" options={{ presentation: 'modal' }} />
                 </Stack>
                 <RestTimerWatcher />
+                <CloudSyncWatcher />
+                <ReminderWatcher />
                 <OverlayHost />
               </ServicesProvider>
             </RepositoryProvider>

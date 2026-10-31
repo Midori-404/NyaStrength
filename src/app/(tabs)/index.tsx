@@ -8,6 +8,7 @@ import { useRecentRecords } from '@/data/queries/history';
 import { useProfile } from '@/data/queries/profile';
 import { useTemplates } from '@/data/queries/routines';
 import { useActiveSession, useRecentSessions } from '@/data/queries/sessions';
+import { SyncBadge } from '@/features/account/SyncBadge';
 import { WeekActivity } from '@/features/home/WeekActivity';
 import { RecordRow } from '@/features/records/RecordRow';
 import { ActiveWorkoutCard } from '@/features/workout/ActiveWorkoutCard';
@@ -34,6 +35,7 @@ export default function HomeScreen() {
     <Screen
       title={greetingFor(now.getHours())}
       subtitle={format(now, 'EEEE, d MMMM')}
+      headerRight={<SyncBadge />}
       testID="home-screen"
     >
       {active.data ? (

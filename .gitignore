@@ -42,3 +42,7 @@ yarn-error.*
 
 # test artifacts
 coverage/
+
+# local environment (Supabase keys)
+.env
+.env*.local

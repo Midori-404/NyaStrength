@@ -4,8 +4,16 @@ import { openAppDatabase } from '@/db/client';
 import type { MigrationBundle } from '@/db/migrate';
 import migrations from '@/db/migrations/migrations';
 import { systemClock } from '@/db/types';
+import { readCloudConfig } from '@/services/cloud/config';
+import { kvSessionStorage } from '@/services/cloud/kvSessionStorage';
+import { accountLinks } from '@/services/cloud/links';
+import { isOnline } from '@/services/network';
+import { createDeviceReminderScheduler } from '@/services/reminderNotifications';
+import { createSupabaseCloud } from '@/services/cloud/supabaseCloud';
 import { createAppServices, type AppServices } from './createAppServices';
 import { createDeviceNotifier } from './deviceNotifier';
+
+const cloudConfig = readCloudConfig();
 
 export type BootState =
   | { status: 'loading' }
@@ -25,7 +33,14 @@ export function useAppServices(): BootState & { retry: () => void } {
     let services: AppServices | null = null;
     openAppDatabase()
       .then((gate) =>
-        createAppServices(gate, migrations as MigrationBundle, systemClock, createDeviceNotifier),
+        createAppServices(gate, migrations as MigrationBundle, systemClock, createDeviceNotifier, {
+          makeCloud: cloudConfig
+            ? (repos) =>
+                createSupabaseCloud(cloudConfig, kvSessionStorage(repos.kv), accountLinks())
+            : undefined,
+          isOnline,
+          reminderScheduler: createDeviceReminderScheduler(),
+        }),
       )
       .then((created) => {
         services = created;

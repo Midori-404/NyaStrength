@@ -14,6 +14,9 @@ const shared = {
 };
 
 module.exports = {
+  // A throwaway PostgreSQL server for the sync tests (skipped when Postgres isn't installed).
+  globalSetup: '<rootDir>/tests/pg/globalSetup.js',
+  globalTeardown: '<rootDir>/tests/pg/globalTeardown.js',
   projects: [
     {
       ...shared,

@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 
 import { router } from 'expo-router';
 
+import { AccountCard } from '@/features/account/AccountCard';
+import { DataCard } from '@/features/profile/DataCard';
 import { DatabaseInfoCard } from '@/features/profile/DatabaseInfoCard';
 import { TrainingSettings } from '@/features/profile/TrainingSettings';
 import { UnitsSetting } from '@/features/profile/UnitsSetting';
@@ -10,10 +12,21 @@ import { Card, ListRow, Screen, SectionHeader, Text } from '@/ui';
 export default function ProfileScreen() {
   return (
     <Screen title="Profile" testID="profile-screen">
+      <SectionHeader title="Account & sync" />
+      <AccountCard />
       <SectionHeader title="Units" />
       <UnitsSetting />
       <SectionHeader title="Training" />
       <TrainingSettings />
+      <Card padded={false}>
+        <ListRow
+          title="Workout reminders"
+          subtitle="A notification on your training days"
+          onPress={() => router.push('/reminders')}
+          divider={false}
+          testID="profile-reminders"
+        />
+      </Card>
       <SectionHeader title="Body & records" />
       <Card padded={false}>
         <ListRow
@@ -38,6 +51,8 @@ export default function ProfileScreen() {
           divider={false}
         />
       </Card>
+      <SectionHeader title="Export & backup" />
+      <DataCard />
       <SectionHeader title="Data" />
       <DatabaseInfoCard />
       <Text variant="caption" tone="tertiary" align="center">

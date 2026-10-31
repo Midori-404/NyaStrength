@@ -1,12 +1,14 @@
 import { createAnalyticsRepository } from './analyticsRepository';
 import { createBodyRepository } from './bodyRepository';
 import type { RepositoryContext } from './context';
+import { createDataRepository } from './dataRepository';
 import { createDiagnosticsRepository } from './diagnosticsRepository';
 import { createExerciseRepository } from './exerciseRepository';
 import { createHistoryRepository } from './historyRepository';
 import { createKvRepository } from './kvRepository';
 import { createProfileRepository } from './profileRepository';
 import { createRecordsRepository } from './recordsRepository';
+import { createRemindersRepository } from './remindersRepository';
 import { createRoutineRepository } from './routineRepository';
 import { createSessionRepository } from './sessionRepository';
 
@@ -26,6 +28,8 @@ export function createRepositories(ctx: RepositoryContext) {
     analytics: createAnalyticsRepository(ctx),
     records: createRecordsRepository(ctx),
     body: createBodyRepository(ctx),
+    data: createDataRepository(ctx),
+    reminders: createRemindersRepository(ctx),
   };
 }
 

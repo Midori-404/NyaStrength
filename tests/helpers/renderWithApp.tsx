@@ -11,6 +11,8 @@ import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createAppServices, type AppServices } from '@/features/boot/createAppServices';
 import { ServicesProvider } from '@/features/boot/ServicesProvider';
 import type { RestNotifier } from '@/features/workout/restTimerStore';
+import type { ReminderScheduler } from '@/features/reminders/reminderService';
+import type { Cloud } from '@/services/cloud/types';
 import { OverlayHost, useDialogStore, useToastStore } from '@/ui';
 import { bundle, createRawTestDb } from './testDb';
 
@@ -19,7 +21,9 @@ const METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-export async function createTestServices() {
+export async function createTestServices(
+  options: { cloud?: Cloud; reminderScheduler?: ReminderScheduler } = {},
+) {
   const { gate, sqlite } = createRawTestDb();
   const notifications: number[] = [];
   const notifier: RestNotifier = {
@@ -36,7 +40,11 @@ export async function createTestServices() {
     () => Date.now(),
     () => notifier,
     // No garbage-collection timers (e.g. a finished mutation's) may outlive a test.
-    { gcTime: Infinity },
+    {
+      gcTime: Infinity,
+      makeCloud: options.cloud ? () => options.cloud! : undefined,
+      reminderScheduler: options.reminderScheduler,
+    },
   );
   return { services, sqlite, notifications };
 }
