@@ -15,9 +15,14 @@ export type EditingCell = {
   fresh: boolean;
 };
 
+/** Best weight / e1RM already celebrated per session-exercise (avoids repeat PR toasts). */
+export type Announced = { weightKg: number; e1rm: number };
+
 type WorkoutUi = {
   editing: EditingCell | null;
   upNextSetId: string | null;
+  announced: Record<string, Announced>;
+  setAnnounced(sessionExerciseId: string, value: Announced): void;
   setEditing(cell: EditingCell | null): void;
   setBuffer(buffer: string): void;
   setUpNext(setId: string | null): void;
@@ -26,6 +31,8 @@ type WorkoutUi = {
 export const useWorkoutUi = create<WorkoutUi>((set) => ({
   editing: null,
   upNextSetId: null,
+  announced: {},
+  setAnnounced: (id, value) => set((s) => ({ announced: { ...s.announced, [id]: value } })),
   setEditing: (editing) => set({ editing }),
   setBuffer: (buffer) =>
     set((s) => (s.editing ? { editing: { ...s.editing, buffer, fresh: false } } : s)),

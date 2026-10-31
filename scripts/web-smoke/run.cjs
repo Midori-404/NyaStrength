@@ -114,6 +114,14 @@ function check(condition, message) {
     await page.getByTestId('keypad-done').click();
     await row0.getByTestId('complete-0').click();
     await page.getByTestId('rest-timer-running').waitFor({ timeout: 10000 });
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('[data-testid="set-row-0"] [data-testid="complete-0"]')
+          ?.getAttribute('aria-checked') === 'true',
+      null,
+      { timeout: 5000 },
+    );
     check(
       (await row0.getByTestId('complete-0').getAttribute('aria-checked')) === 'true',
       'logs 100 × 5 with the keypad, completes the set, rest timer starts',
@@ -153,6 +161,51 @@ function check(condition, message) {
     await page.getByText('1 × 25 kg').waitFor({ timeout: 10000 });
     check(true, 'plate calculator: 100 kg = 25 + 15 per side');
     if (shots) await page.screenshot({ path: path.join(shots, 'plates.png') });
+
+    // ---- Phase 4: history, progress, records, body ----
+    await page.goto(`http://localhost:${PORT}/history`, { waitUntil: 'networkidle' });
+    const row = page.locator('[data-testid^="history-row-"]').first();
+    await row.waitFor({ timeout: 15000 });
+    check(true, 'History lists the finished workout');
+    await row.click();
+    await page.getByTestId('history-detail').waitFor({ timeout: 15000 });
+    check(
+      /100 kg × 5/.test(await page.locator('body').innerText()),
+      'History detail shows the logged set',
+    );
+    if (shots) await page.screenshot({ path: path.join(shots, 'history-detail.png') });
+
+    await page.goto(`http://localhost:${PORT}/history`, { waitUntil: 'networkidle' });
+    await page.getByTestId('history-mode-calendar').click();
+    await page.getByTestId('history-calendar').waitFor({ timeout: 10000 });
+    check(true, 'History calendar renders');
+    if (shots) await page.screenshot({ path: path.join(shots, 'calendar.png') });
+
+    await page.goto(`http://localhost:${PORT}/progress`, { waitUntil: 'networkidle' });
+    await page.getByLabel('Workouts: 1').waitFor({ timeout: 15000 });
+    await page.getByTestId('chart-weekly-volume').waitFor();
+    check(true, 'Progress shows totals and charts');
+    if (shots) await page.screenshot({ path: path.join(shots, 'progress.png') });
+
+    await page.goto(`http://localhost:${PORT}/records`, { waitUntil: 'networkidle' });
+    await page.getByTestId('badge-first_workout').waitFor({ timeout: 15000 });
+    check(
+      /earned/.test(
+        (await page.getByTestId('badge-first_workout').getAttribute('aria-label')) ?? '',
+      ),
+      'Records: "First workout" badge earned',
+    );
+    if (shots) await page.screenshot({ path: path.join(shots, 'records.png') });
+
+    await page.goto(`http://localhost:${PORT}/body`, { waitUntil: 'networkidle' });
+    await page.getByTestId('metric-Body Weight').click();
+    await page.getByTestId('metric-add').click();
+    await page.getByTestId('prompt-input').fill('81.5');
+    await page.getByTestId('prompt-confirm').click();
+    await page.waitForFunction(() => document.body.innerText.includes('81.5 kg'), null, {
+      timeout: 10000,
+    });
+    check(true, 'Body weight can be logged');
 
     check(
       errors.length === 0,

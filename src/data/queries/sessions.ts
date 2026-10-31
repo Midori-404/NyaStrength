@@ -13,6 +13,9 @@ export const SESSION_TABLES = [
   'workout_sets',
   'workout_notes',
   'exercises',
+  'personal_records',
+  'user_achievements',
+  'profile',
 ] as const;
 
 export function useActiveSession() {
@@ -59,7 +62,10 @@ type SetUpdater = (set: SessionView['exercises'][number]['sets'][number]) => typ
  * Optimistically patches one set in the cached active session so the UI responds instantly.
  * The database write follows; its change event then refetches the authoritative state.
  */
-function patchCachedSet(client: QueryClient, setId: string, update: SetUpdater) {
+async function patchCachedSet(client: QueryClient, setId: string, update: SetUpdater) {
+  // Cancel in-flight refetches first: an older fetch landing after this optimistic patch would
+  // briefly revert it (e.g. a completed set flickering back to "not done").
+  await client.cancelQueries({ queryKey: queryKeys.activeSession });
   client.setQueryData<SessionView | null>(queryKeys.activeSession, (session) => {
     if (!session) return session;
     return {
@@ -78,7 +84,7 @@ export function createSessionActions(repos: Repositories, client: QueryClient) {
   const rollback = () => client.invalidateQueries({ queryKey: queryKeys.activeSession });
   return {
     async updateSet(setId: string, patch: SetPatch) {
-      patchCachedSet(client, setId, (s) => ({ ...s, ...patch }));
+      await patchCachedSet(client, setId, (s) => ({ ...s, ...patch }));
       try {
         await repos.sessions.updateSet(setId, patch);
       } catch (error) {
@@ -91,7 +97,7 @@ export function createSessionActions(repos: Repositories, client: QueryClient) {
       fill: { weightKg?: number | null; reps?: number | null; durationSeconds?: number | null },
     ) {
       const now = Date.now();
-      patchCachedSet(client, setId, (s) => ({
+      await patchCachedSet(client, setId, (s) => ({
         ...s,
         weightKg: s.weightKg ?? fill.weightKg ?? null,
         reps: s.reps ?? fill.reps ?? null,
@@ -107,7 +113,7 @@ export function createSessionActions(repos: Repositories, client: QueryClient) {
       }
     },
     async uncompleteSet(setId: string) {
-      patchCachedSet(client, setId, (s) => ({ ...s, isCompleted: false, completedAt: null }));
+      await patchCachedSet(client, setId, (s) => ({ ...s, isCompleted: false, completedAt: null }));
       try {
         await repos.sessions.uncompleteSet(setId);
       } catch (error) {

@@ -3,8 +3,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { NOTE_CATEGORIES, SET_TYPES, type NoteCategory } from '@/core/domain/enums';
 import { NOTE_CATEGORY_LABELS } from '@/core/domain/workout';
+import { estimate1rm } from '@/core/e1rm/e1rm';
+import type { SuggestionOption } from '@/core/overload/overload';
 import { afterSetCompleted, suggestedValues } from '@/core/session/session';
-import { defaultIncrement, formatNumber, fromKg, type WeightUnit } from '@/core/units/units';
+import {
+  defaultIncrement,
+  displayWeight,
+  formatNumber,
+  fromKg,
+  type WeightUnit,
+} from '@/core/units/units';
 import { useRepositories } from '@/data/RepositoryProvider';
 import { useSessionActions } from '@/data/queries/sessions';
 import type { Profile } from '@/data/repositories/profileRepository';
@@ -208,6 +216,66 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
 
   const done = closeEditing;
 
+  /**
+   * Live PR feedback: the authoritative records are computed when the workout is finished; this
+   * celebrates a set that beats the all-time heaviest set or best e1RM right away.
+   */
+  const announceRecord = useCallback(
+    (
+      exercise: SessionExerciseView,
+      set: { setType: string; weightKg: number | null; reps: number | null },
+    ) => {
+      const usesWeight =
+        exercise.loadType === 'weight_reps' || exercise.loadType === 'weighted_bodyweight';
+      if (!usesWeight || set.setType === 'warmup' || !set.weightKg || !set.reps) return;
+      const { maxWeightKg, bestE1rm } = exercise.bests;
+      if (maxWeightKg === null) return; // first time: this sets the baseline, not a record
+      const ui = useWorkoutUi.getState();
+      const seen = ui.announced[exercise.id] ?? {
+        weightKg: maxWeightKg,
+        e1rm: bestE1rm ?? Infinity,
+      };
+      const e1rm = estimate1rm(set.weightKg, set.reps, profileRef.current?.e1rmFormula ?? 'epley');
+      if (set.weightKg > seen.weightKg + 1e-6) {
+        toast.show(
+          `🏆 New heaviest set: ${displayWeight(set.weightKg, unit)} ${unit} × ${set.reps}`,
+          { tone: 'success' },
+        );
+        ui.setAnnounced(exercise.id, {
+          weightKg: set.weightKg,
+          e1rm: Math.max(seen.e1rm, e1rm ?? 0),
+        });
+      } else if (e1rm !== null && e1rm > seen.e1rm + 1e-6) {
+        toast.show(`🏆 New estimated 1RM: ${displayWeight(e1rm, unit, 1)} ${unit}`, {
+          tone: 'success',
+        });
+        ui.setAnnounced(exercise.id, { ...seen, e1rm });
+      }
+    },
+    [unit],
+  );
+
+  /** Fills every untouched, unfinished set of an exercise with a suggested weight × reps. */
+  const applySuggestion = useCallback(
+    async (exercise: SessionExerciseView, option: SuggestionOption) => {
+      const targets = exercise.sets.filter(
+        (s) => !s.isCompleted && s.weightKg === null && s.reps === null && s.setType !== 'warmup',
+      );
+      if (targets.length === 0) {
+        toast.show('No empty sets to fill');
+        return;
+      }
+      try {
+        for (const set of targets)
+          await actions.updateSet(set.id, { weightKg: option.weightKg, reps: option.reps });
+        toast.show(`Filled ${targets.length} set${targets.length === 1 ? '' : 's'}`);
+      } catch (error) {
+        toast.error(error);
+      }
+    },
+    [actions],
+  );
+
   const toggleComplete = useCallback(
     async (setId: string, sessionExerciseId: string) => {
       const editing = useWorkoutUi.getState().editing;
@@ -229,6 +297,11 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
         if (result.alreadyCompleted) return;
         const p = profileRef.current?.trainingPrefs;
         feedback.setCompleted(p?.restTimerHaptics ?? true);
+        announceRecord(found.exercise, {
+          setType: found.set.setType,
+          weightKg: found.set.weightKg ?? suggestion.weightKg,
+          reps: found.set.reps ?? suggestion.reps,
+        });
 
         const exercises = (sessionRef.current?.exercises ?? []).map((e) => ({
           ...e,
@@ -259,7 +332,7 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
         }
       }
     },
-    [actions, closeEditing, focusCell, restTimer],
+    [actions, announceRecord, closeEditing, focusCell, restTimer],
   );
 
   const copyPrevious = useCallback(
@@ -509,8 +582,10 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
       addSet,
       skipToggle,
       openPlates,
+      applySuggestion,
     }),
     [
+      applySuggestion,
       unit,
       specFor,
       fieldsOf,

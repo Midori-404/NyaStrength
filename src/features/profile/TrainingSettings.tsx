@@ -1,13 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { TrainingPreferences } from '@/core/domain/settings';
+import { E1RM_FORMULA_LABELS } from '@/core/e1rm/e1rm';
 import { useProfile, useUpdateProfile } from '@/data/queries/profile';
+import { useRepositories } from '@/data/RepositoryProvider';
 import { formatDuration } from '@/features/workout/format';
-import { Card, Stepper, SwitchRow, Text, spacing, toast } from '@/ui';
+import { Card, SegmentedControl, Stepper, SwitchRow, Text, colors, spacing, toast } from '@/ui';
 
 export function TrainingSettings() {
   const profile = useProfile();
   const update = useUpdateProfile();
+  const repos = useRepositories();
   const p = profile.data;
   if (!p) return null;
   const prefs = p.trainingPrefs;
@@ -69,13 +72,72 @@ export function TrainingSettings() {
         subtitle="Rate of perceived exertion"
         value={prefs.showRpe}
         onChange={(v) => setPref({ showRpe: v })}
-        divider={false}
       />
+      <SwitchRow
+        title="Progression suggestions"
+        subtitle="Suggest the next weight or reps from your logged sets"
+        value={p.suggestionsEnabled}
+        onChange={(v) =>
+          update.mutate({ suggestionsEnabled: v }, { onError: (e) => toast.error(e) })
+        }
+        testID="suggestions-switch"
+      />
+      <View style={styles.block}>
+        <Text>Estimated 1RM formula</Text>
+        <Text variant="bodySmall" tone="secondary">
+          {E1RM_FORMULA_LABELS[p.e1rmFormula].formula}. Records are recalculated when you change it.
+        </Text>
+        <SegmentedControl
+          accessibilityLabel="Estimated 1RM formula"
+          segments={[
+            { value: 'epley', label: 'Epley' },
+            { value: 'brzycki', label: 'Brzycki' },
+          ]}
+          value={p.e1rmFormula}
+          onChange={(f) =>
+            update.mutate(
+              { e1rmFormula: f },
+              {
+                onSuccess: () => repos.records.rebuildAll().catch(toast.error),
+                onError: (e) => toast.error(e),
+              },
+            )
+          }
+        />
+      </View>
+      <View style={styles.block}>
+        <Text>Week starts on</Text>
+        <SegmentedControl
+          accessibilityLabel="Week starts on"
+          segments={[
+            { value: '1', label: 'Monday' },
+            { value: '0', label: 'Sunday' },
+            { value: '6', label: 'Saturday' },
+          ]}
+          value={String(p.weekStartsOn) as '0' | '1' | '6'}
+          onChange={(v) =>
+            update.mutate(
+              { weekStartsOn: Number(v) as 0 | 1 | 6 },
+              {
+                // Weekly streak badges depend on the week boundary.
+                onSuccess: () => repos.records.rebuildAll().catch(toast.error),
+                onError: (e) => toast.error(e),
+              },
+            )
+          }
+        />
+      </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
   rest: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
+  block: {
+    padding: spacing.lg,
+    gap: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   flex: { flex: 1, gap: 2 },
 });

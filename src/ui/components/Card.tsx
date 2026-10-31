@@ -7,12 +7,18 @@ export const Card = memo(function Card({
   children,
   style,
   padded = true,
+  testID,
 }: {
   children: ReactNode;
   style?: ViewStyle;
   padded?: boolean;
+  testID?: string;
 }) {
-  return <View style={[styles.card, padded && styles.padded, style]}>{children}</View>;
+  return (
+    <View style={[styles.card, padded && styles.padded, style]} testID={testID}>
+      {children}
+    </View>
+  );
 });
 
 const styles = StyleSheet.create({

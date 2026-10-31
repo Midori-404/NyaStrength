@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatOptions, suggestNext, type Suggestion } from '@/core/overload/overload';
 import { NOTE_CATEGORY_LABELS } from '@/core/domain/workout';
 import {
   BLOCK_KIND_LABELS,
@@ -24,6 +25,7 @@ import { RestTimerBar } from '@/features/workout/RestTimerBar';
 import { startWorkout } from '@/features/workout/startWorkout';
 import { useWorkoutController } from '@/features/workout/useWorkoutController';
 import { useWorkoutUi } from '@/features/workout/uiStore';
+import type { SessionExerciseView } from '@/data/repositories/sessionRepository';
 import { useNow } from '@/lib/hooks/useNow';
 import {
   Button,
@@ -78,6 +80,42 @@ export default function ActiveWorkoutScreen() {
       ),
     [session],
   );
+
+  // Progressive-overload suggestions from each exercise's recorded history.
+  const suggestions = useMemo(() => {
+    const map = new Map<string, Suggestion | null>();
+    if (!session || !profile.data?.suggestionsEnabled) return map;
+    for (const e of session.exercises) {
+      const target = e.sets.find(
+        (x) => x.setType !== 'warmup' && (x.targetRepsMin !== null || x.targetRepsMax !== null),
+      );
+      const range = profile.data.trainingPrefs.defaultRepRange;
+      map.set(
+        e.id,
+        suggestNext({
+          recent: e.recent,
+          loadType: e.loadType,
+          repsMin: target?.targetRepsMin ?? target?.targetRepsMax ?? range.min,
+          repsMax: target?.targetRepsMax ?? target?.targetRepsMin ?? range.max,
+          targetRir: profile.data.trainingPrefs.targetRir,
+          step: c.specFor(e, 'weight').step,
+          unit: c.unit,
+        }),
+      );
+    }
+    return map;
+  }, [session, profile.data, c]);
+
+  const showSuggestion = (exercise: SessionExerciseView, suggestion: Suggestion) =>
+    dialogs.actions({
+      title: formatOptions(suggestion, c.unit),
+      message: `${suggestion.reason} Based on your logged sets. You can turn suggestions off in Profile.`,
+      actions: suggestion.options.map((o) => ({
+        label: `Fill empty sets with ${formatOptions({ ...suggestion, options: [o] }, c.unit)}`,
+        icon: 'sparkles-outline' as const,
+        onPress: () => void c.applySuggestion(exercise, o),
+      })),
+    });
 
   if (sessionQuery.isLoading) return <View style={styles.root} />;
   if (!session) {
@@ -243,6 +281,8 @@ export default function ActiveWorkoutScreen() {
               onAddSet={c.addSet}
               onNoteMenu={c.noteMenu}
               onSkipToggle={c.skipToggle}
+              suggestion={suggestions.get(e.id) ?? null}
+              onSuggestion={showSuggestion}
               onFocusCell={c.focusCell}
               onToggleComplete={c.toggleComplete}
               onSetMenu={c.setMenu}

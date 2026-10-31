@@ -1,22 +1,26 @@
 import { format } from 'date-fns';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
 
 import { formatDurationLong } from '@/core/session/session';
 import { formatVolume } from '@/core/units/units';
 import { useRepositories } from '@/data/RepositoryProvider';
-import { useUnitSystem } from '@/data/queries/profile';
+import { useRecentRecords } from '@/data/queries/history';
+import { useProfile } from '@/data/queries/profile';
 import { useTemplates } from '@/data/queries/routines';
 import { useActiveSession, useRecentSessions } from '@/data/queries/sessions';
+import { WeekActivity } from '@/features/home/WeekActivity';
+import { RecordRow } from '@/features/records/RecordRow';
 import { ActiveWorkoutCard } from '@/features/workout/ActiveWorkoutCard';
 import { startWorkout } from '@/features/workout/startWorkout';
 import { greetingFor } from '@/lib/dates';
-import { Button, Card, EmptyState, ListRow, Screen, SectionHeader, Text, spacing } from '@/ui';
+import { Button, Card, EmptyState, ListRow, Screen, SectionHeader } from '@/ui';
 
 export default function HomeScreen() {
   const now = new Date();
   const repos = useRepositories();
-  const unit = useUnitSystem();
+  const profile = useProfile();
+  const unit = profile.data?.unitSystem ?? 'kg';
+  const records = useRecentRecords(3);
   const active = useActiveSession();
   const templates = useTemplates();
   const recent = useRecentSessions(3);
@@ -44,6 +48,8 @@ export default function HomeScreen() {
         />
       )}
 
+      <WeekActivity unit={unit} weekStartsOn={profile.data?.weekStartsOn ?? 1} />
+
       {!active.data && quickStart.length > 0 ? (
         <>
           <SectionHeader title="Up next" />
@@ -66,6 +72,26 @@ export default function HomeScreen() {
         </>
       ) : null}
 
+      {records.data && records.data.length > 0 ? (
+        <>
+          <SectionHeader
+            title="Recent records"
+            right={<Button label="All" variant="ghost" onPress={() => router.push('/records')} />}
+          />
+          <Card>
+            {records.data.map((r, i) => (
+              <RecordRow
+                key={r.id}
+                record={r}
+                unit={unit}
+                divider={i < records.data!.length - 1}
+                onPress={() => router.push(`/exercises/${r.exerciseId}`)}
+              />
+            ))}
+          </Card>
+        </>
+      ) : null}
+
       <SectionHeader title="Recent workouts" />
       {recent.data && recent.data.length > 0 ? (
         <Card padded={false}>
@@ -74,9 +100,7 @@ export default function HomeScreen() {
               key={s.id}
               title={s.name}
               subtitle={`${format(s.startedAt, 'EEE d MMM')} · ${formatDurationLong(s.durationMs)} · ${formatVolume(s.totalVolumeKg, unit)} ${unit}`}
-              onPress={() =>
-                router.push({ pathname: '/session/[id]/summary', params: { id: s.id } })
-              }
+              onPress={() => router.push({ pathname: '/history/[id]', params: { id: s.id } })}
               divider={i < recent.data.length - 1}
             />
           ))}
@@ -103,12 +127,6 @@ export default function HomeScreen() {
           divider={false}
         />
       </Card>
-      <View style={styles.spacer} />
-      <Text variant="caption" tone="tertiary" align="center">
-        Weekly activity and personal records arrive with Progress (Phase 4).
-      </Text>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({ spacer: { height: spacing.sm } });

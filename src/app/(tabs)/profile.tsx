@@ -14,6 +14,21 @@ export default function ProfileScreen() {
       <UnitsSetting />
       <SectionHeader title="Training" />
       <TrainingSettings />
+      <SectionHeader title="Body & records" />
+      <Card padded={false}>
+        <ListRow
+          title="Body measurements"
+          subtitle="Body weight, body fat, waist, arms and more"
+          onPress={() => router.push('/body')}
+          testID="profile-body"
+        />
+        <ListRow
+          title="Records & badges"
+          subtitle="Personal records and achievements"
+          onPress={() => router.push('/records')}
+          divider={false}
+        />
+      </Card>
       <SectionHeader title="Equipment" />
       <Card padded={false}>
         <ListRow

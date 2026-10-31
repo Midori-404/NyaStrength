@@ -20,7 +20,7 @@ module.exports = {
       displayName: 'logic',
       testEnvironment: 'node',
       testMatch: [
-        '<rootDir>/src/{core,db,data,lib,sync,services,features}/**/*.test.ts',
+        '<rootDir>/src/{core,db,data,lib,sync,services,features,ui}/**/*.test.ts',
         '<rootDir>/tests/**/*.test.ts',
       ],
     },

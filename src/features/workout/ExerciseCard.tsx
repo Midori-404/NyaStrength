@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { formatOptions, type Suggestion } from '@/core/overload/overload';
 import { suggestedValues } from '@/core/session/session';
 import type { WeightUnit } from '@/core/units/units';
 import type { SessionExerciseView } from '@/data/repositories/sessionRepository';
@@ -26,6 +27,9 @@ export type ExerciseCardProps = {
   onAddSet: (sessionExerciseId: string) => void;
   onNoteMenu: (noteId: string, sessionExerciseId: string) => void;
   onSkipToggle: (sessionExerciseId: string, skipped: boolean) => void;
+  /** Progressive-overload suggestion from recorded history (null when off or no history). */
+  suggestion: Suggestion | null;
+  onSuggestion: (exercise: SessionExerciseView, suggestion: Suggestion) => void;
 } & Pick<SetRowProps, 'onFocusCell' | 'onToggleComplete' | 'onSetMenu' | 'onCopyPrevious'>;
 
 export const ExerciseCard = memo(function ExerciseCard(p: ExerciseCardProps) {
@@ -62,6 +66,23 @@ export const ExerciseCard = memo(function ExerciseCard(p: ExerciseCardProps) {
           onPress={() => p.onMenu(e)}
         />
       </View>
+
+      {p.suggestion && !e.skipped ? (
+        <Pressable
+          role="button"
+          aria-label={`Suggestion: ${formatOptions(p.suggestion, p.unit)}. Show why`}
+          onPress={() => p.onSuggestion(e, p.suggestion!)}
+          style={styles.suggestion}
+          testID={`suggestion-${e.name}`}
+        >
+          <Text variant="caption" tone="accent">
+            NEXT
+          </Text>
+          <Text variant="bodySmall" numeric style={styles.flexText}>
+            {formatOptions(p.suggestion, p.unit)}
+          </Text>
+        </Pressable>
+      ) : null}
 
       {e.notes.map((n) => (
         <Pressable
@@ -138,6 +159,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.sm },
   titleArea: { flex: 1, gap: 2 },
   tags: { flexDirection: 'row', gap: spacing.xs },
+  suggestion: {
+    marginHorizontal: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  flexText: { flex: 1 },
   note: {
     marginHorizontal: spacing.sm,
     padding: spacing.sm,

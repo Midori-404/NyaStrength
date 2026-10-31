@@ -13,6 +13,7 @@ import {
 import { useExercise, useExerciseHistory, useExerciseMutations } from '@/data/queries/exercises';
 import { useUnitSystem } from '@/data/queries/profile';
 import { exerciseImageUrl } from '@/features/exercises/images';
+import { ExerciseStatsSection } from '@/features/progress/ExerciseStatsSection';
 import { LOAD_TYPE_LABELS } from '@/features/exercises/ExerciseForm';
 import { formatSetLine } from '@/features/workout/format';
 import {
@@ -147,6 +148,8 @@ export default function ExerciseDetailScreen() {
         </Card>
       ) : null}
 
+      <ExerciseStatsSection exercise={e} />
+
       {e.instructions.length ? (
         <>
           <SectionHeader title="Instructions" />
@@ -188,7 +191,7 @@ export default function ExerciseDetailScreen() {
         </Card>
       ) : (
         <Text variant="bodySmall" tone="tertiary">
-          Not performed yet. Charts and records arrive with Progress (Phase 4).
+          Not performed yet. Statistics, charts and records appear after your first workout with it.
         </Text>
       )}
 

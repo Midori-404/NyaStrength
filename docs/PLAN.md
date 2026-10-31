@@ -7,6 +7,11 @@ Status: **approved** (2026-10-31). App name: **NyaStrength**.
 > - Routes live in `src/app/` (the Expo SDK 58 default), not `app/`.
 > - Repositories are **asynchronous**: drizzle's `sqlite-proxy` driver over expo-sqlite's async API, with every database call serialised through a `DatabaseGate`. This replaces the synchronous driver in §2.
 > - The exercise seed is 684 exercises, not ~250.
+>
+> **Changes made during Phases 3–4:**
+>
+> - **Charts (D5):** custom single-series charts drawn with `react-native-svg`, replacing victory-native + Skia. Every chart here is one series (line or column), so a charting library added weight without benefit. Skia also needs a WebAssembly bootstrap on web, which would have broken the browser test harness. The custom charts follow the dataviz mark specs (2 px lines, ≤24 px columns with 4 px rounded tops, hairline grid, crosshair and tooltip, table view) and their geometry is unit-tested.
+> - **Bottom sheets** are built on React Native's `Modal`; `@gorhom/bottom-sheet` was removed.
 
 ---
 
@@ -73,7 +78,7 @@ Status: **approved** (2026-10-31). App name: **NyaStrength**.
 
 ### Main libraries (pinned in Phase 2)
 
-`expo-router`, `expo-sqlite`, `drizzle-orm`/`drizzle-kit`, `@supabase/supabase-js`, `@tanstack/react-query`, `zustand`, `zod`, `react-native-reanimated`, `react-native-gesture-handler`, `@gorhom/bottom-sheet`, `@shopify/flash-list`, `victory-native` + `@shopify/react-native-skia`, `expo-notifications`, `expo-haptics`, `expo-audio`, `expo-keep-awake`, `@react-native-community/netinfo`, `expo-secure-store`, `expo-file-system`, `expo-sharing`, `expo-document-picker`, `expo-image`, `date-fns`, `uuid` (v7).
+`expo-router`, `expo-sqlite`, `drizzle-orm`/`drizzle-kit`, `@supabase/supabase-js`, `@tanstack/react-query`, `zustand`, `zod`, `react-native-reanimated`, `react-native-gesture-handler`, `@shopify/flash-list`, `react-native-svg` (charts), `expo-notifications`, `expo-haptics`, `expo-audio`, `expo-keep-awake`, `@react-native-community/netinfo`, `expo-secure-store`, `expo-file-system`, `expo-sharing`, `expo-document-picker`, `expo-image`, `date-fns`, `uuid` (v7).
 For tests: `jest-expo`, `@testing-library/react-native`, `better-sqlite3`, and PostgreSQL 16, which is available in the dev container, for SQL, RLS, and sync tests.
 
 ---

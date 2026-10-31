@@ -19,3 +19,8 @@ export * from './components/Tag';
 export * from './overlays/store';
 export { OverlayHost } from './overlays/OverlayHost';
 export * from './components/NumberInput';
+export * from './components/MonthCalendar';
+export * from './components/RangeFilter';
+export * from './charts/LineChart';
+export * from './charts/ColumnChart';
+export * from './charts/ChartCard';

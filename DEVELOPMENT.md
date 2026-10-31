@@ -2,14 +2,14 @@
 
 ## Current phase
 
-**Phase 3 (core workout features) is complete.** It is waiting for your approval before Phase 4 (analytics) starts.
+**Phase 4 (analytics) is complete.** It is waiting for your approval before Phase 5 (accounts, sync, export) starts.
 
 | Phase                    | Status                         |
 | ------------------------ | ------------------------------ |
 | 1 Planning               | ✅ Approved                    |
 | 2 Setup and foundation   | ✅ Complete                    |
-| 3 Core workout features  | ✅ Complete, awaiting approval |
-| 4 Analytics              | ⏳ Not started                 |
+| 3 Core workout features  | ✅ Complete                    |
+| 4 Analytics              | ✅ Complete, awaiting approval |
 | 5 Accounts, sync, export | ⏳ Not started                 |
 | 6 Polish and testing     | ⏳ Not started                 |
 
@@ -22,205 +22,138 @@ Requirements: Node 20+ (developed on Node 22) and npm. You also need the **Expo 
 ```bash
 git clone https://github.com/Midori-404/NyaStrength.git
 cd NyaStrength
-npm install
+npm ci               # installs exactly the locked versions (use this, not npm install)
 npm start            # scan the QR code with Expo Go (Android) or the Camera app (iOS)
 ```
 
 If your phone can't reach your computer on the same Wi-Fi, use `npx expo start --tunnel`.
 
-| Command                                                               | Purpose                                                                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `npm run verify`                                                      | Typecheck, lint (0 warnings allowed), format check, and the full test suite                |
-| `npm test`                                                            | Jest: `logic` (Node with real SQLite) and `ui` (React Native components over real SQLite)  |
-| `npm run db:generate`                                                 | Regenerate the SQL migration after editing `src/db/schema/*`                               |
-| `npm run seed:exercises -- <path/to/free-exercise-db/exercises.json>` | Rebuild the built-in exercise seed                                                         |
-| `npm run smoke:web`                                                   | Web export plus a Playwright smoke test of a full workout (needs Playwright with Chromium) |
-| `node scripts/generate-rest-sound.mjs`                                | Regenerate the rest-complete chime (`assets/sounds/rest-complete.wav`)                     |
+**Updating an existing copy:** `git restore package-lock.json`, then `git pull`, then `npm ci`.
+
+| Command                                                               | Purpose                                                                                          |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run verify`                                                      | Typecheck, lint (0 warnings allowed), format check, and the full test suite                      |
+| `npm test`                                                            | Jest: `logic` (Node with real SQLite) and `ui` (React Native components over real SQLite)        |
+| `npm run db:generate`                                                 | Regenerate the SQL migration after editing `src/db/schema/*`                                     |
+| `npm run seed:exercises -- <path/to/free-exercise-db/exercises.json>` | Rebuild the built-in exercise seed                                                               |
+| `npm run smoke:web`                                                   | Web export plus a Playwright smoke test of a full workout, History and Progress (needs Chromium) |
+| `node scripts/generate-rest-sound.mjs`                                | Regenerate the rest-complete chime (`assets/sounds/rest-complete.wav`)                           |
 
 No accounts, API keys or `.env` are needed until Phase 5 (Supabase).
 
-### Device checklist (Phase 3)
+### Device checklist (Phase 4)
 
-I can't run these in the cloud environment. Please try them on your phone.
+Please try these on your phone. The Phase 3 checklist (keypad, rest timer, notifications, crash safety) still applies; it is in this file's git history.
 
-1. **Library:** Workout tab → the library icon. Search "bench", filter Chest + Barbell, and star an exercise. Open an exercise: its image loads (needs internet the first time) and the instructions show.
-2. **Custom exercise:** in the library, tap **+**, create one, then edit it and remove it.
-3. **Routine:**
-   - Workout tab → **New** → **New program** (e.g. PPL).
-   - Then **New** → **New routine**: name it, **Add exercises** (pick 3), set reps, weight and rest, and use an exercise's menu → **Superset with next exercise**. Save.
-   - Leaving with unsaved changes asks for confirmation.
-4. **Workout:**
-   - **Start workout** on the routine. Tap a weight cell, type with the keypad, tap **Next** for reps, then **Done**.
-   - Tap ✓. The set row turns lime, you feel a vibration, and the rest timer starts.
-   - Inside a superset, completing the first exercise moves "up next" to the second **without** starting rest.
-5. **Undo:** tap a lime ✓ again to un-complete it.
-6. **Background rest:**
-   - Start a 30 s rest and lock the phone. A **"Rest is over"** notification arrives (allow notifications when asked).
-   - With the app open, a chime plays instead.
-7. **Crash safety:** log a set, then force-quit the app. On reopening, the **Resume** bar is above the tabs, and the set and the running rest timer are still there.
-8. **Pause / Finish:** pause the workout, then log a set (it resumes automatically). Tap **Finish**, and the summary shows the duration, volume, sets and reps.
-9. **Plate calculator:**
-   - Enter 100 kg: the result is **25 + 15** per side.
-   - In **Edit**, set 25 kg to 0 pairs: the result becomes **20 + 20**.
-   - Enter 100.3: the nearest loadable weights are offered.
-10. **Second workout:** the same exercise shows **Previous** values (e.g. `100×5`). Tapping ✓ on an empty set logs exactly those values.
+1. **Records:** log Barbell Bench Press at, say, 60 kg × 8 and finish. Next workout, do 62.5 kg × 8. Completing that set shows **"🏆 New heaviest set"** straight away, and the summary says **"N new personal records"** with the previous value.
+2. **Suggestions:** in that second workout the bench card shows a **NEXT** line (e.g. "60 kg × 9 or 62.5 kg × 8"). Tap it: you see why, and can fill your empty sets with one option. Turn it off in **Profile → Progression suggestions**.
+3. **History:** the History tab lists your workouts (trophy count for PRs). Search "bench", filter by an exercise, and switch to **Calendar**: workout days are shaded and tapping a day lists them.
+4. **Editing:** open a past workout → **Edit**. Change a weight, add or delete a set, then **Done**. Totals and records update. The **⋯** menu renames it, changes its date and time, adds a note, or deletes it.
+5. **Progress:** change the date range (7D … All, Custom with two taps on the calendar). Touch a chart to see the value at that point; the list icon shows the same data as a table. Pick an exercise to see heaviest set and estimated-1RM trends.
+6. **Exercise page:** open an exercise you have done: best weight, best reps, estimated 1RM, totals, charts and its record history.
+7. **Body:** Profile → **Body measurements** → Body Weight → **Log body weight**. After two entries a trend chart appears. Bodyweight exercises (pull-ups) then count volume from your body weight.
+8. **Badges:** Profile → **Records & badges**. "First workout" is earned; locked badges show what they need.
+9. **Home:** shows this week's training days, your week streak and recent records.
 
 ---
 
 ## Completed features
 
-### Phase 3: core workout features
+### Phase 4: analytics
 
-- **Exercise library:**
-  - Search on every word (case-insensitive), with muscle filters that match the primary or a secondary muscle (primary matches listed first), equipment filters and a favourites filter. The list is virtualised (FlashList).
-  - **Favourites** use deterministic ids, so favouriting is idempotent and safe to sync.
-  - **Custom exercises:** create, edit and remove, with validation and a case-insensitive unique name. A custom exercise used in a routine or workout is **archived** rather than deleted, so history stays intact, and can be restored.
-  - **Detail screen:** illustration downloaded on demand and **cached on disk** (works offline after the first view), muscles, equipment, movement pattern, numbered instructions, and the exercise's workout history.
-- **Programs and routine builder:**
-  - **Programs:** the five split types (PPL, Upper/Lower, Full Body, Bro Split, Custom); rename, change type, delete (the routines are kept).
-  - **Routines:**
-    - Contents: name, day label and notes; exercises with per-set targets (reps min–max, weight, RIR) and set types (warm-up, working, drop, failure); rest per exercise; cues.
-    - Editing: reorder exercises; **supersets, tri-sets and giant sets**, labelled A1/A2; add and remove sets.
-    - Management: duplicate, move between programs, delete.
-  - Saving is **one atomic transaction**. The builder confirms before discarding unsaved changes, and superset groups are kept valid after every reorder or removal.
-- **Live workout logging:**
-  - **Set table:** Set · Previous · kg/lb · Reps · RIR (· RPE optional). The load column adapts to bodyweight, weighted, assisted and timed exercises.
-  - **Custom keypad:**
-    - Typing: digits, decimals, ± step (2.5 kg / 5 lb, 2 kg for dumbbells), **Next** field, **Done**.
-    - A shortcut opens the plate calculator from a barbell weight.
-    - The first keypress replaces the old value.
-  - **Saving:** every keystroke is saved to SQLite after 400 ms. Focus changes are synchronous, so fast typing can never land in the wrong field (see the bug fixes below).
-  - **One-tap completion:** an empty set is filled from the **previous workout's** values or the routine targets. Tapping ✓ again **undoes** it.
-  - **Missing values:** completing a set without one shows "Enter the reps first" and opens the keypad on that field.
-  - **"Up next":** a highlighted marker moves through sets, and through supersets round by round.
-  - **Exercise menu:** add a note, set rest time, move up/down, superset with next or remove from superset, **skip/unskip**, remove (with confirmation if sets are logged).
-  - **Set menu:** change the set type, delete the set.
-  - **Notes:** categorised (performance, fatigue, technique, injury, general), for an exercise or the whole workout; edit and delete.
-  - **Header:** rename, elapsed time (pauses excluded), pause/resume (logging a set while paused resumes the workout), live volume, sets and reps.
-  - **Finish:**
-    - Confirms first, discards unfinished sets, and keeps skipped exercises as a record.
-    - Computes the totals and opens the **summary**.
-    - Refuses to save an empty workout and offers **Cancel** instead.
-  - **Cancel** deletes the workout after confirmation.
-  - **Single active workout:** a second Start offers to resume the current workout instead of creating a duplicate.
-  - **Resume bar** above the tabs, with elapsed time and rest countdown.
-  - **Keep screen awake** during workouts (a setting).
-- **Rest timer:**
-  - **Start:** automatically after a set, or after the **last exercise of a superset round**. Manual presets of 30 s / 1 min / 1:30 / 2 min / 3 min.
-  - **Controls:** +15 s, +30 s, pause/resume, skip, and a progress bar.
-  - **Survives backgrounding, kills and reboots:** it is stored as an absolute end time and persisted in SQLite.
-  - **Background alert:** a **local notification** is scheduled for the end time and cancelled or rescheduled on every change. Permission is requested on first use, not at launch.
-  - **Foreground alert:** a **chime** (plays in silent mode and ducks music) plus **haptics**; the duplicate banner is suppressed.
-- **Plate calculator:**
-  - **Solver:** an exact bounded-knapsack solver. It uses the fewest plates, prefers heavier plates, respects how many pairs you own, and offers the nearest loadable weights below and above when a target is impossible.
-  - **Inputs:** kg and lb; bar presets (20/15/10/7 kg, 45/35/25/15 lb) or a custom bar; optional 2.5 kg / 5 lb collars.
-  - **Display:** a drawn barbell with competition plate colours.
-  - **Inventory:** editable (pairs per plate, add or remove sizes) and saved to your profile.
-- **Home:** resume or start a workout; "Up next" routines (least recently done first); the last 3 workouts, opening their summaries; shortcuts to tools.
-- **Profile → Training:** default rest time; auto-start rest; rest sound; vibration; keep screen on; show RIR and RPE columns. **Profile → Equipment** opens the plate inventory.
-- **UI components added:** Sheet, cross-platform dialogs (action sheet, confirm, prompt), toasts, TextField, NumberInput, Stepper, SwitchRow, Tag, and a back-button header on `Screen`.
+- **Personal records engine** (`src/core/records/records.ts`), with rules defined so not every heavier set counts:
+  - Only completed, non-warm-up sets with at least 1 rep count. The **first time** an exercise is done is the baseline: no PRs.
+  - Each workout is compared with **all earlier workouts**; within a workout only the best set per record type counts.
+  - **Heaviest weight**: strictly heavier than ever. **Estimated 1RM**: strictly higher (sets ≤ 12 reps). **Most reps at weight**: more reps than ever at that weight or heavier (not awarded for the set that already earned "heaviest"). **Best workout volume** for the exercise.
+  - Bodyweight and assisted exercises get rep records only; timed exercises none. Float noise never creates a PR.
+- **Records are derived data, always in step with history.** They are recomputed when a workout is finished, edited or deleted, and when the e1RM formula or week start changes. Ids are deterministic, so recomputing never duplicates rows (and sync in Phase 5 stays clean).
+- **Notifications of records:** a live toast when a set beats the all-time heaviest set or best e1RM; the summary lists every PR with its previous value and date.
+- **Badges (15):** first workout; 10/50/100/250 workouts; 4/12/26-week streaks; first/25/100 records; 10,000 kg in one workout; 100 kg bench, 140 kg squat, 180 kg deadlift. Each is earned on the date its condition first held, and is re-evaluated if history changes.
+- **Estimated 1RM:** Epley `w × (1 + r ÷ 30)` by default or Brzycki `w × 36 ÷ (37 − r)` (Profile setting); a single rep is the 1RM; only sets of ≤ 12 reps; always labelled as an estimate.
+- **Progressive-overload suggestions** (`src/core/overload/overload.ts`), from recorded sets only:
+  - Top of the rep range on every top set (and at or above the RIR target, when RIR was logged) → add one weight step.
+  - Inside the range → one more rep, or one step more at the bottom of the range (your example: 80 × 9 → "80 × 10 or 82.5 × 8").
+  - Top reached but below the RIR target → repeat. Below the range once → repeat; twice in a row → deload about 10 %.
+  - Bodyweight exercises get rep targets; timed none. Can be turned off.
+- **History:** list newest first with infinite scrolling; search by workout or exercise name (every word); filter by exercise and date range; trophy count per workout; **calendar** month view shaded by volume, with month totals and the selected day's workouts.
+- **Editing past workouts:** change weight, reps and RIR inline; add and delete sets; add and remove exercises; rename; change date and time; add notes; delete the workout. Every edit recalculates totals, records and badges in the same transaction.
+- **Progress dashboard:** date range presets (7D/30D/90D/6M/1Y/All) and a custom range picked on a calendar; workouts, volume, training time, average duration; charts for **volume per week** and **workouts per week** (switching to months beyond about a year), **volume, reps and duration per workout**; exercise progression (heaviest set, estimated 1RM, volume); recent records.
+- **Exercise statistics:** best weight, best reps, estimated 1RM, total volume, times performed, last done, next-time suggestion, progression charts with their own range, and record history.
+- **Body measurements:** body weight, body fat, waist, chest, arm, thigh, plus custom measurements; log, edit (value and date), delete; plausibility bounds; trend chart; kg/lb and cm/in follow the unit setting. A new body weight feeds bodyweight-exercise volume.
+- **Home:** this week's training days, week streak, workouts this month, recent records.
+- **Profile:** progression suggestions on/off, e1RM formula, week start day; links to body measurements and records.
+- **Charts** (`src/ui/charts`): single-series line and column charts drawn with `react-native-svg`, following the dataviz specs: 2 px line with a 10 % area wash and a ringed end dot, columns ≤ 24 px with 4 px rounded tops and 2 px gaps, hairline grid, clean ticks (whole numbers for counts), a crosshair and tooltip that snap to the nearest point, a selective label on the highest column, a **table view** of every chart, and a screen-reader summary. Long series are downsampled (LTTB) to 200 points.
 
-### Phase 2: foundation (summary)
+### Phases 2–3 (summary)
 
-- **Project:** Expo SDK 58 with strict TypeScript, Expo Router, ESLint, Prettier and Jest.
-- **Database:**
-  - **Schema:** all 18 tables, with foreign keys, CHECK constraints and sync columns, plus a migration that runs atomically.
-  - **Access:** the async drizzle driver behind a serialising `DatabaseGate`.
-  - **Seed:** 684 built-in exercises from the public domain.
-- **Units:** exact kg/lb maths.
-- **Data layer:** repositories, a change bus and query invalidation.
-- **App:** the design system and the boot gate.
+- **Foundation:** Expo SDK 58, strict TypeScript, all 18 tables with constraints, async SQLite behind a serialising gate, 684 public-domain exercises, exact kg/lb maths, repositories with change events, design system.
+- **Workouts:** exercise library and custom exercises; programs and routines with supersets; live logging with the custom keypad, one-tap completion, undo, notes, RIR/RPE; rest timer with background notifications; plate calculator; summary; crash recovery.
 
 ## Tests
 
-`npm run verify`: **25 suites, 218 tests, all passing.** Typecheck, lint and formatting are clean.
+`npm run verify`: **38 suites, 304 tests, all passing.** Typecheck, lint and formatting are clean.
 
-| Area                       | File                                                                                            | What it covers                                                                                                                                                                                                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plate calculation          | `src/core/plates/plates.test.ts`                                                                | Spec example (100 kg = 25 + 15 per side); heavier-first; fractional plates; **beats greedy** with limited plates; pair limits; nearest weights; collars; pounds; property check over every 0.5 kg from 20 to 300 kg; speed                                                                |
-| Training volume            | `src/core/volume/volume.test.ts`                                                                | Σ (weight × reps) per set (not average weight × total reps); warm-ups and incomplete sets excluded; drop and failure sets; bodyweight, weighted and assisted loads; duration; missing values                                                                                              |
-| Rest timer behaviour       | `src/core/timer/restTimer.test.ts`, `src/features/workout/restTimerStore.test.ts`               | Absolute end time; time passes while suspended; add, pause, resume, skip; clamping; restore after restart; one notification scheduled, rescheduled and cancelled; single foreground alert; no double alert after backgrounding; ordered rapid taps; works without notification permission |
-| Session rules              | `src/core/session/session.test.ts`                                                              | Paused time excluded; superset / tri-set / giant-set flow (no rest within a round, rest after it); skipped exercises; suggestion fallback order; superset group normalisation                                                                                                             |
-| Workout creation           | `tests/data/sessions.test.ts`                                                                   | Empty or from a routine (targets, rest and supersets copied); time-of-day name; **double-tap start creates one workout**; set count mirrors the last session                                                                                                                              |
-| Set completion and editing | `tests/data/sessions.test.ts`                                                                   | Values and timestamps; **idempotent completion** (concurrent double tap); required values per exercise type; editing completed sets with validation; undo; add and remove with contiguous positions; previous performance only from finished workouts                                     |
-| Lifecycle and history      | `tests/data/sessions.test.ts`                                                                   | Pause, resume, auto-resume; finish totals (warm-ups excluded, bodyweight handled), unfinished sets discarded, skipped exercises kept; empty finish refused; cancel; recent workouts; exercise history                                                                                     |
-| Offline persistence        | `tests/data/sessions.test.ts`                                                                   | In-progress workout recovered **identically** by brand-new repositories (simulated restart); every write durable immediately                                                                                                                                                              |
-| Exercise library           | `tests/data/exercises.test.ts`                                                                  | Multi-word search; muscle and equipment filters; idempotent favourites; custom create, edit and validation; built-ins protected; delete vs archive vs restore                                                                                                                             |
-| Routines and programs      | `tests/data/routines.test.ts`, `src/features/routines/draftStore.test.ts`                       | Full save; edit and reorder without orphans; superset normalisation; validation; duplicate, move, delete; last performed; builder draft operations                                                                                                                                        |
-| Keypad and formatting      | `src/features/workout/keypad.test.ts`, `format.test.ts`                                         | Replace-on-first-key, decimals, limits, ± stepping, lb→kg on commit, field order; set and previous-value labels                                                                                                                                                                           |
-| **UI, full stack**         | `src/features/workout/ActiveWorkout.test.tsx`                                                   | Real screen over real SQLite: keypad entry saved; one-tap completion starts rest and schedules the notification; undo; missing-value guidance; previous-workout pre-fill; finish → summary with correct totals                                                                            |
-| UI regression              | `src/features/workout/keypadRace.test.tsx`                                                      | A digit typed immediately after "Next" goes to the new field                                                                                                                                                                                                                              |
-| UI: plates and builder     | `src/features/plates/PlateCalculator.test.tsx`, `src/features/routines/RoutineBuilder.test.tsx` | Results, nearest weights, inventory and bar saved to the profile; building and saving a routine with a superset; validation errors                                                                                                                                                        |
-| Phase 2 suites             | `tests/db`, `tests/data/{foundation,gate,boot}`, `src/lib`, `src/ui`                            | Schema, seeding, gate concurrency, repositories, boot, units, ids, errors, components (all still passing)                                                                                                                                                                                 |
+| Area                            | File                                                                                                       | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Estimated 1RM                   | `src/core/e1rm/e1rm.test.ts`                                                                               | Epley and Brzycki values; 1 rep = 1RM; no estimate above 12 reps, for 0 reps, zero weight or fractional reps                                                                                                                                                                                                                                                                                                                                        |
+| **PR detection**                | `src/core/records/records.test.ts`                                                                         | Baseline; heavier weight with previous value and date; **equal weight is not a PR; only one weight PR per workout**; warm-ups/incomplete/0-rep sets ignored; e1RM from more reps; >12 reps ignored; reps at weight (and when it must NOT be awarded); volume; all-history comparison; order independence; float noise; bodyweight, weighted, timed                                                                                                  |
+| Badges                          | `src/core/records/badges.test.ts`                                                                          | Count badges on the right session; weekly streaks with resets; record and volume badges; strength clubs                                                                                                                                                                                                                                                                                                                                             |
+| Analytics helpers               | `src/core/analytics/analytics.test.ts`                                                                     | Date ranges; weekly and monthly buckets with empty periods; nice and integer ticks; compact labels; downsampling keeps endpoints and spikes; calendar grid; week streak                                                                                                                                                                                                                                                                             |
+| Overload suggestions            | `src/core/overload/overload.test.ts`                                                                       | **Spec example 80×9 → 80×10 or 82.5×8**; increase at top of range; weakest set governs; warm-ups ignored; RIR target; repeat vs deload; pounds; bodyweight; no history → no suggestion                                                                                                                                                                                                                                                              |
+| **History retrieval & editing** | `tests/data/history.test.ts`                                                                               | PRs stored on finish and shown in the summary; no duplicates after rebuilds; **editing a weight removes or restores a PR and fixes totals**; deleting a workout re-bases later records; formula change rebuilds e1RM; list order, names, record counts, paging; search, exercise and date filters; editing rules and validation; analytics points and stats; live-workout context (last two workouts, bests, no "future" comparisons); body metrics |
+| Large history performance       | `tests/data/largeHistory.test.ts`                                                                          | ~470 workouts / 7,500 sets over 3 years: rebuild all records ≈ 250 ms; timeline, exercise series, stats, history page and search, starting a workout each < 25 ms (Node; budgets are generous for phones)                                                                                                                                                                                                                                           |
+| Charts, formatting              | `src/ui/charts/geometry.test.ts`, `src/features/records/format.test.ts`, `src/features/body/units.test.ts` | Plot box, scales, zero-based vs tight axes, paths, column shape and width cap, hit-testing, tooltip clamping; record text per type and unit; body measurement units                                                                                                                                                                                                                                                                                 |
+| **UI, full stack**              | `src/features/history/History.test.tsx`                                                                    | History list with PR markers, search, navigation; calendar totals; **editing a past weight in the UI recalculates totals and removes the PR**; deleting a workout; Progress totals, charts and records; Home week streak                                                                                                                                                                                                                            |
+| UI: live records                | `src/features/workout/LiveRecords.test.tsx`                                                                | Suggestion shows "80 kg × 10 or 82.5 kg × 8", fills empty sets; new heaviest set toast                                                                                                                                                                                                                                                                                                                                                              |
+| Earlier phases                  | (all other suites)                                                                                         | Units, schema, gate, repositories, plates, volume, rest timer, sessions, keypad, live workout UI, routines — all still passing                                                                                                                                                                                                                                                                                                                      |
 
 Further verification:
 
-- **Native bundles:** `expo export` for iOS and Android compiles (Hermes bytecode, 6.7 MB each).
-- **Web smoke test** (`scripts/web-smoke/run.cjs`, real Chromium), **3 out of 3 runs passed**:
-  1. The app boots, all tabs render, and the seeded database is read.
-  2. The unit preference persists across reloads.
-  3. **A full workout:** start, add an exercise from the picker, type 100 × 5 on the keypad, complete the set, and the rest timer starts.
-  4. **After a reload** the workout, the completed set and the running rest timer are all still there.
-  5. Finish → the summary shows 500 kg volume.
-  6. The plate calculator gives 25 + 15 per side for 100 kg.
-  7. No console errors.
-- **Visual check:** screenshots of the workout, summary, plate calculator, library, builder, Workout tab and resume bar.
+- **Native bundles** compile for iOS and Android (Hermes, 7.1 MB each).
+- **Web smoke test** (real Chromium) passed 3 out of 3 runs: Phase 2–3 flow, then History list and detail, calendar, Progress totals and charts, the "First workout" badge, and logging body weight; no console errors.
+- **Screens checked visually:** Progress, History calendar, Records & badges, history detail.
 
-### Bugs found and fixed during Phase 3 testing
+### Bugs found and fixed during Phase 4
 
-1. **`formatNumber(500, 0)` returned "5".** Zero-trimming also stripped the zeros of whole numbers. This affected volume figures, and the Phase 2 "maximum weight" message, which would have read "Maximum is 2 kg". The smoke test caught it; it is fixed, with regression tests.
-2. **Keypad race.** Tapping **Next** and then a digit before the previous value had saved sent the digit to the old field, and it was lost. Focus changes are now synchronous and saves happen afterwards. A regression test covers it.
-3. **Subqueries matched the wrong `id`.** In single-table queries, drizzle leaves outer columns unqualified, so the favourite flag was always false and the exercise count of recent workouts was 0. Subqueries now use qualified columns.
-4. **`ORDER BY 0`** was rejected by SQLite when no muscle filter was set.
-5. **Web layout:** the plate-calculator input overflowed its card; tab labels were clipped (fixed in Phase 2); set-table header alignment; "1 sets" grammar.
+1. **Optimistic update flicker.** A refresh started by an earlier save could land after a set was ticked and briefly show it as not done. In-flight refreshes are now cancelled before an optimistic update (standard TanStack Query pattern). Found by the smoke test.
+2. **Fractional ticks on count charts** ("0.5 workouts"). Count axes now use whole numbers.
+3. Several wrong test expectations were corrected where the engine was right (each is documented in the test).
 
 ---
 
 ## Known issues and limitations
 
-1. **Not yet run on a real phone.** The checklist above (notifications, chime, haptics, keep-awake, gestures) needs your device. Everything else is covered by automated tests and the browser run.
-2. **Expo Go and notifications.** Local notifications work in Expo Go. A custom notification sound would need a development build, so the background alert uses the system sound; the in-app chime is custom.
-3. **Web is a development preview.** It needs COOP/COEP headers for expo-sqlite and works in one tab at a time. Notifications and haptics are disabled on web.
-4. **Placeholder branding.** The app icon and splash image are still Expo's placeholders.
-5. **Exercise images** need internet the first time each is viewed; after that they work offline from the cache. Exercises created by hand have no images.
-6. **Routine drafts live in memory until saved.** Leaving asks for confirmation, but force-quitting the app loses an unsaved routine. Logged workouts are always saved immediately.
-7. **Reordering** uses move up/down actions, not drag and drop. Drag-to-reorder is planned for Phase 6.
-8. **Phase 4 features are not there yet:** history editing, calendar, personal records, charts and progression suggestions. The History and Progress tabs say so.
+1. **Not yet run on a real phone.** Charts are touch-driven; please check that scrubbing a chart and scrolling the page don't fight each other.
+2. **Live PR toasts** cover heaviest set and estimated 1RM. Rep and volume records are detected when the workout is finished (they appear in the summary).
+3. **Date and time entry for past workouts and measurements** uses a typed `YYYY-MM-DD HH:mm` prompt, not a native date picker. A picker can come in Phase 6.
+4. **Badges** use metric thresholds (100/140/180 kg); pounds users see the equivalent in the description.
+5. **Web** is still a development preview (COOP/COEP headers, one tab).
+6. Carried over: placeholder app icon; routine drafts held in memory until saved; up/down reorder instead of drag-and-drop.
 
 ## Remaining tasks
 
-- **Phase 4:**
-  - History list and calendar, search and filters, **editing past workouts** (which recalculates totals).
-  - **PR engine** and badges.
-  - Exercise statistics and estimated 1RM.
-  - Progress charts with date ranges.
-  - Progressive-overload suggestions.
-  - Body metrics and their charts.
 - **Phase 5:**
-  - Supabase: migrations, row-level security and sync RPCs.
-  - Authentication flows.
-  - Sync engine and status.
-  - CSV and JSON export, and JSON restore.
+  - Supabase: SQL migrations, row-level security and sync RPCs (the schema is ready).
+  - Authentication: sign up, sign in, sign out, password reset, account deletion.
+  - Sync engine and status indicator; conflict handling.
+  - CSV and JSON export; JSON restore.
   - Workout reminders.
-- **Phase 6:** performance with large histories, drag-to-reorder, accessibility pass, branding assets, and the full device checklist.
+- **Phase 6:** performance on real devices, drag-to-reorder, native date pickers, accessibility pass, branding assets, full device checklist.
 
 ---
 
 ## Architectural decisions
 
-| Date       | Decision                                                                                                             | Why                                                                                                                                                                     |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-10-31 | D1–D9 from `docs/PLAN.md` approved; Expo SDK 58, routes in `src/app`                                                 | Approved by the user                                                                                                                                                    |
-| 2026-10-31 | **Async repositories** (drizzle `sqlite-proxy` over expo-sqlite's async API) behind a serialising **`DatabaseGate`** | Queries run off the UI thread on device; the web worker's sync API timed out; tests run the same driver. The gate keeps transactions isolated on the single connection. |
-| 2026-10-31 | `user_id` server-only; one exercises table for built-in and custom; epoch-ms timestamps; REAL kg weights             | Simpler schema, single foreign keys, lossless kg/lb                                                                                                                     |
-| 2026-10-31 | 684-exercise public-domain seed                                                                                      | Better coverage at no licensing cost                                                                                                                                    |
-| 2026-10-31 | Accessibility via `role` / `aria-*`                                                                                  | Works on iOS, Android and web (react-native-web 0.21)                                                                                                                   |
-| 2026-10-31 | **Live workout writes every change straight to SQLite**; the UI updates optimistically via TanStack Query            | Instant feedback without ever holding workout data only in memory. Crash safety is tested.                                                                              |
-| 2026-10-31 | **Empty sets show previous/target values; ✓ fills them in**                                                          | Logging a set the same as last time is one tap. Requested in the spec as "copy previous" and "minimal interactions".                                                    |
-| 2026-10-31 | **Finishing discards unfinished sets, keeps skipped exercises, refuses empty workouts**                              | History contains only what was actually done; skipped exercises remain visible as a record                                                                              |
-| 2026-10-31 | **Volume, sets and reps exclude warm-ups**; bodyweight volume uses the body-weight snapshot when known               | Standard working-volume definition (documented in `src/core/volume/volume.ts`)                                                                                          |
-| 2026-10-31 | **Rest timer = absolute end time + persisted state + scheduled notification**                                        | The only approach that survives iOS/Android suspending JavaScript, app kills and reboots                                                                                |
-| 2026-10-31 | **Supersets:** contiguous exercises sharing a group id; rest only after the round                                    | Matches how supersets are trained; groups self-heal after reorder or removal                                                                                            |
-| 2026-10-31 | **Routine builder edits an in-memory draft and saves atomically**                                                    | Routines are plans, not logged data. Atomic save avoids half-edited routines; unsaved changes are guarded.                                                              |
-| 2026-10-31 | **Cross-platform dialogs and sheets built on RN `Modal`**; removed `@gorhom/bottom-sheet`                            | `Alert` is limited on Android (3 buttons) and a no-op on web; one fewer native dependency                                                                               |
-| 2026-10-31 | **Plate solver = bounded knapsack (suffix DP) in integer units**                                                     | Correct with limited inventories, where greedy fails; exact with fractional and pound plates; fast enough to run on every keystroke                                     |
+| Date       | Decision                                                                                                        | Why                                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-10-31 | D1–D9 approved; Expo SDK 58; routes in `src/app`                                                                | Approved by the user                                                                                                                                         |
+| 2026-10-31 | Async repositories behind a serialising `DatabaseGate`                                                          | Queries off the UI thread; atomic transactions on one connection; same driver in tests                                                                       |
+| 2026-10-31 | Live workout writes straight to SQLite with optimistic UI; in-flight refetches cancelled before each patch      | Instant feedback, never data held only in memory, no flicker                                                                                                 |
+| 2026-10-31 | Rest timer = absolute end time + persisted state + scheduled notification                                       | Survives backgrounding, kills and reboots                                                                                                                    |
+| 2026-10-31 | **Personal records and badges are derived data, recomputed from history in the same transaction as any change** | History, totals and records can never disagree, edits and deletions are handled for free, and deterministic ids keep recomputation idempotent                |
+| 2026-10-31 | **PR rules: baseline, strictly better, best set per type per workout, all-history comparison**                  | Avoids calling every heavier set a PR (spec requirement)                                                                                                     |
+| 2026-10-31 | **Old workouts compare only with workouts before them** ("previous", bests, suggestions)                        | Viewing or editing history never uses the future                                                                                                             |
+| 2026-10-31 | **Charts: custom single-series SVG (`react-native-svg`) instead of victory-native + Skia**                      | Every chart is one series; lighter, works on web without a WebAssembly bootstrap, geometry unit-tested, follows the dataviz specs. Changes plan decision D5. |
+| 2026-10-31 | Weekly charts switch to monthly beyond ~60 weeks; series downsampled to 200 points                              | Readable columns and fast rendering with long histories                                                                                                      |
+| 2026-10-31 | Overload suggestions use the weakest set at the top working weight                                              | The set that limits progress decides; avoids suggesting increases after one good set                                                                         |
+| 2026-10-31 | Body measurements stored canonically (kg, cm, %), shown in the user's unit                                      | Lossless switching between kg/cm and lb/in                                                                                                                   |

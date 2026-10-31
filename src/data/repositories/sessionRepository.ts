@@ -1,10 +1,12 @@
-import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import type {
+  E1rmFormula,
   Equipment,
   LoadType,
   MuscleGroup,
   NoteCategory,
+  RecordType,
   SessionStatus,
   SetType,
 } from '@/core/domain/enums';
@@ -15,11 +17,14 @@ import {
   type NoteInput,
   type SetPatch,
 } from '@/core/domain/workout';
+import { E1RM_MAX_REPS } from '@/core/e1rm/e1rm';
 import { elapsedMs, normaliseGroups, resumePatch, type PreviousSet } from '@/core/session/session';
 import { exerciseTotals, sumTotals, type Totals } from '@/core/volume/volume';
 import {
   bodyMetrics,
   exercises,
+  personalRecords,
+  userAchievements,
   workoutNotes,
   workoutSessionExercises,
   workoutSessions,
@@ -34,6 +39,7 @@ import { NotFoundError, ValidationError, fromZodIssues } from '@/lib/errors';
 import { newId } from '@/lib/ids';
 import type { TableName } from '../events';
 import { deleteStamp, insertStamp, updateStamp, type RepositoryContext } from './context';
+import { readFormula, refreshDerived } from './recordsEngine';
 import { ActiveSessionError, live } from './shared';
 
 export type SessionSetView = {
@@ -78,6 +84,10 @@ export type SessionExerciseView = {
   sets: SessionSetView[];
   /** Completed sets of this exercise from the most recent earlier completed workout. */
   previous: PreviousSet[];
+  /** The last two earlier workouts of this exercise (newest first), for suggestions. */
+  recent: RecentWorkoutSets[];
+  /** All-time bests before this workout, for live PR detection. */
+  bests: ExerciseBests;
   notes: NoteView[];
 };
 
@@ -111,10 +121,27 @@ export type SessionListItem = {
   exerciseCount: number;
 };
 
+export type RecordView = {
+  id: string;
+  exerciseId: string;
+  exerciseName: string;
+  loadType: LoadType;
+  recordType: RecordType;
+  value: number;
+  weightKg: number | null;
+  reps: number | null;
+  previousValue: number | null;
+  achievedAt: number;
+};
+
 export type SessionSummary = SessionView & {
   durationMs: number;
   totals: Totals;
   exerciseTotals: Record<string, Totals>;
+  /** Personal records set in this workout. */
+  records: RecordView[];
+  /** Badges first earned with this workout. */
+  badges: { key: string; achievedAt: number }[];
 };
 
 const SESSION_TABLES: TableName[] = [
@@ -129,49 +156,67 @@ const DEFAULT_NEW_SETS = 3;
 // ---------------------------------------------------------------------------------------------
 // Loading
 
-async function previousPerformance(
+export type RecentWorkoutSets = {
+  performedAt: number;
+  sets: {
+    setType: SetType;
+    weightKg: number | null;
+    reps: number | null;
+    durationSeconds: number | null;
+    rir: number | null;
+  }[];
+};
+
+export type ExerciseBests = { maxWeightKg: number | null; bestE1rm: number | null };
+
+const idList = (ids: readonly string[]) =>
+  sql.join(
+    ids.map((i) => sql`${i}`),
+    sql`, `,
+  );
+
+/**
+ * The last `limit` completed workouts of each exercise (newest first), with their completed
+ * sets. Only workouts BEFORE `before` count, so an old workout viewed in History compares
+ * against what came before it, never against the future.
+ */
+export async function recentPerformances(
   db: Queryable,
   exerciseIds: readonly string[],
-  excludeSessionId: string | null,
-): Promise<Map<string, PreviousSet[]>> {
-  const result = new Map<string, PreviousSet[]>();
+  options: { excludeSessionId: string | null; before: number | null; limit?: number },
+): Promise<Map<string, RecentWorkoutSets[]>> {
+  const result = new Map<string, RecentWorkoutSets[]>();
   if (exerciseIds.length === 0) return result;
-  // Most recent completed session-exercise per exercise (SQLite returns the row of the max()).
-  const latest = await db
-    .select({
-      exerciseId: workoutSessionExercises.exerciseId,
-      sessionExerciseId: workoutSessionExercises.id,
-      startedAt: max(workoutSessions.startedAt),
-    })
-    .from(workoutSessionExercises)
-    .innerJoin(workoutSessions, eq(workoutSessions.id, workoutSessionExercises.sessionId))
-    .where(
-      and(
-        inArray(workoutSessionExercises.exerciseId, [...exerciseIds]),
-        eq(workoutSessions.status, 'completed'),
-        live(workoutSessions.deletedAt),
-        live(workoutSessionExercises.deletedAt),
-        excludeSessionId ? sql`${workoutSessions.id} <> ${excludeSessionId}` : undefined,
-        // Outer column qualified explicitly (see exerciseRepository isFavoriteExpr).
-        sql`exists (select 1 from workout_sets s where s.session_exercise_id = "workout_session_exercises"."id" and s.is_completed = 1 and s.deleted_at is null)`,
-      ),
-    )
-    .groupBy(workoutSessionExercises.exerciseId)
-    .all();
-  if (latest.length === 0) return result;
+  const limit = options.limit ?? 2;
+  const ranked = await db.values<[string, string, number]>(sql`
+    select exercise_id, id, started_at from (
+      select se.exercise_id, se.id, s.started_at,
+        row_number() over (partition by se.exercise_id order by s.started_at desc, se.id) as rn
+      from workout_session_exercises se
+      join workout_sessions s on s.id = se.session_id
+      where se.exercise_id in (${idList(exerciseIds)})
+        and s.status = 'completed' and s.deleted_at is null and se.deleted_at is null
+        ${options.excludeSessionId ? sql`and s.id <> ${options.excludeSessionId}` : sql``}
+        ${options.before !== null ? sql`and s.started_at < ${options.before}` : sql``}
+        and exists (select 1 from workout_sets x where x.session_exercise_id = se.id and x.is_completed = 1 and x.deleted_at is null)
+    ) where rn <= ${limit}
+    order by exercise_id, started_at desc`);
+  if (ranked.length === 0) return result;
   const sets = await db
     .select({
       sessionExerciseId: workoutSets.sessionExerciseId,
+      setType: workoutSets.setType,
       weightKg: workoutSets.weightKg,
       reps: workoutSets.reps,
       durationSeconds: workoutSets.durationSeconds,
+      rir: workoutSets.rir,
     })
     .from(workoutSets)
     .where(
       and(
         inArray(
           workoutSets.sessionExerciseId,
-          latest.map((l) => l.sessionExerciseId),
+          ranked.map((r) => r[1]),
         ),
         eq(workoutSets.isCompleted, true),
         live(workoutSets.deletedAt),
@@ -179,18 +224,78 @@ async function previousPerformance(
     )
     .orderBy(asc(workoutSets.position))
     .all();
-  for (const l of latest) {
+  for (const [exerciseId, sessionExerciseId, startedAt] of ranked) {
+    const list = result.get(exerciseId) ?? [];
+    list.push({
+      performedAt: Number(startedAt),
+      sets: sets
+        .filter((x) => x.sessionExerciseId === sessionExerciseId)
+        .map(({ sessionExerciseId: _id, ...rest }) => rest),
+    });
+    result.set(exerciseId, list);
+  }
+  return result;
+}
+
+/** All-time heaviest working set and best e1RM per exercise, before a point in time. */
+export async function exerciseBests(
+  db: Queryable,
+  exerciseIds: readonly string[],
+  options: { excludeSessionId: string | null; before: number | null; formula: E1rmFormula },
+): Promise<Map<string, ExerciseBests>> {
+  const result = new Map<string, ExerciseBests>();
+  if (exerciseIds.length === 0) return result;
+  const e1rm =
+    options.formula === 'brzycki'
+      ? sql`x.weight_kg * 36.0 / (37 - x.reps)`
+      : sql`x.weight_kg * (1 + x.reps / 30.0)`;
+  const rows = await db.values<[string, number | null, number | null]>(sql`
+    select se.exercise_id,
+      max(x.weight_kg),
+      max(case when x.reps = 1 then x.weight_kg when x.reps between 2 and ${E1RM_MAX_REPS} then ${e1rm} end)
+    from workout_sets x
+    join workout_session_exercises se on se.id = x.session_exercise_id
+    join workout_sessions s on s.id = se.session_id
+    where se.exercise_id in (${idList(exerciseIds)})
+      and s.status = 'completed' and s.deleted_at is null and se.deleted_at is null and x.deleted_at is null
+      and x.is_completed = 1 and x.set_type <> 'warmup' and x.reps >= 1
+      ${options.excludeSessionId ? sql`and s.id <> ${options.excludeSessionId}` : sql``}
+      ${options.before !== null ? sql`and s.started_at < ${options.before}` : sql``}
+    group by se.exercise_id`);
+  for (const [id, maxW, best] of rows) {
+    result.set(id, {
+      maxWeightKg: maxW === null ? null : Number(maxW),
+      bestE1rm: best === null ? null : Number(best),
+    });
+  }
+  return result;
+}
+
+async function previousPerformance(
+  db: Queryable,
+  exerciseIds: readonly string[],
+  excludeSessionId: string | null,
+): Promise<Map<string, PreviousSet[]>> {
+  const recent = await recentPerformances(db, exerciseIds, {
+    excludeSessionId,
+    before: null,
+    limit: 1,
+  });
+  const result = new Map<string, PreviousSet[]>();
+  for (const [id, list] of recent) {
     result.set(
-      l.exerciseId,
-      sets
-        .filter((s) => s.sessionExerciseId === l.sessionExerciseId)
-        .map(({ weightKg, reps, durationSeconds }) => ({ weightKg, reps, durationSeconds })),
+      id,
+      (list[0]?.sets ?? []).map(({ weightKg, reps, durationSeconds }) => ({
+        weightKg,
+        reps,
+        durationSeconds,
+      })),
     );
   }
   return result;
 }
 
-async function loadSession(db: Queryable, sessionId: string): Promise<SessionView | null> {
+export async function loadSession(db: Queryable, sessionId: string): Promise<SessionView | null> {
   const s = await db
     .select()
     .from(workoutSessions)
@@ -239,11 +344,17 @@ async function loadSession(db: Queryable, sessionId: string): Promise<SessionVie
     .where(and(eq(workoutNotes.sessionId, sessionId), live(workoutNotes.deletedAt)))
     .orderBy(asc(workoutNotes.createdAt))
     .all();
-  const previous = await previousPerformance(
-    db,
-    [...new Set(exRows.map((e) => e.exerciseId))],
-    sessionId,
-  );
+  const exerciseIdList = [...new Set(exRows.map((e) => e.exerciseId))];
+  const { formula } = await readFormula(db);
+  const recent = await recentPerformances(db, exerciseIdList, {
+    excludeSessionId: sessionId,
+    before: s.startedAt,
+  });
+  const bests = await exerciseBests(db, exerciseIdList, {
+    excludeSessionId: sessionId,
+    before: s.startedAt,
+    formula,
+  });
   const toNote = (n: (typeof noteRows)[number]): NoteView => ({
     id: n.id,
     sessionExerciseId: n.sessionExerciseId,
@@ -284,7 +395,15 @@ async function loadSession(db: Queryable, sessionId: string): Promise<SessionVie
           targetRepsMax: r.targetRepsMax,
           targetWeightKg: r.targetWeightKg,
         })),
-      previous: previous.get(e.exerciseId) ?? [],
+      previous: (recent.get(e.exerciseId)?.[0]?.sets ?? []).map(
+        ({ weightKg, reps, durationSeconds }) => ({
+          weightKg,
+          reps,
+          durationSeconds,
+        }),
+      ),
+      recent: recent.get(e.exerciseId) ?? [],
+      bests: bests.get(e.exerciseId) ?? { maxWeightKg: null, bestE1rm: null },
       notes: noteRows.filter((n) => n.sessionExerciseId === e.id).map(toNote),
     })),
     notes: noteRows.filter((n) => n.sessionExerciseId === null).map(toNote),
@@ -434,10 +553,27 @@ function requiredValues(loadType: LoadType) {
   };
 }
 
-function computeTotals(view: SessionView) {
+export function computeTotals(view: SessionView) {
   const per: Record<string, Totals> = {};
   for (const e of view.exercises) per[e.id] = exerciseTotals(e.sets, e.loadType, view.bodyweightKg);
   return { per, total: sumTotals(Object.values(per)) };
+}
+
+/** Recomputes the cached totals of a workout from its sets (same rules as finishing). */
+export async function recomputeSessionTotals(db: Queryable, sessionId: string, now: number) {
+  const view = await loadSession(db, sessionId);
+  if (!view) return;
+  const { total } = computeTotals(view);
+  await db
+    .update(workoutSessions)
+    .set({
+      totalVolumeKg: total.volumeKg,
+      totalSets: total.sets,
+      totalReps: total.reps,
+      ...updateStamp(now),
+    })
+    .where(eq(workoutSessions.id, sessionId))
+    .run();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1111,8 +1247,14 @@ export function createSessionRepository(ctx: RepositoryContext) {
           })
           .where(eq(workoutSessions.id, sessionId))
           .run();
+        // Personal records and badges are derived from history: refresh them atomically.
+        await refreshDerived(
+          tx,
+          finalView.exercises.map((e) => e.exerciseId),
+          now,
+        );
       });
-      emit();
+      ctx.bus.emit([...SESSION_TABLES, 'personal_records', 'user_achievements']);
       const summary = await api.summary(sessionId);
       if (!summary) throw new NotFoundError('Workout', sessionId);
       return summary;
@@ -1151,15 +1293,42 @@ export function createSessionRepository(ctx: RepositoryContext) {
     },
 
     async summary(sessionId: string): Promise<SessionSummary | null> {
-      const view = await api.get(sessionId);
-      if (!view) return null;
-      const { per, total } = computeTotals(view);
-      return {
-        ...view,
-        durationMs: elapsedMs(view, ctx.now()),
-        totals: total,
-        exerciseTotals: per,
-      };
+      return ctx.gate.read(async (db) => {
+        const view = await loadSession(db, sessionId);
+        if (!view) return null;
+        const { per, total } = computeTotals(view);
+        const records = await db
+          .select({
+            id: personalRecords.id,
+            exerciseId: personalRecords.exerciseId,
+            exerciseName: exercises.name,
+            loadType: exercises.loadType,
+            recordType: personalRecords.recordType,
+            value: personalRecords.value,
+            weightKg: personalRecords.weightKg,
+            reps: personalRecords.reps,
+            previousValue: personalRecords.previousValue,
+            achievedAt: personalRecords.achievedAt,
+          })
+          .from(personalRecords)
+          .innerJoin(exercises, eq(exercises.id, personalRecords.exerciseId))
+          .where(and(eq(personalRecords.sessionId, sessionId), live(personalRecords.deletedAt)))
+          .orderBy(asc(exercises.name), asc(personalRecords.recordType))
+          .all();
+        const badges = await db
+          .select({ key: userAchievements.badgeKey, achievedAt: userAchievements.achievedAt })
+          .from(userAchievements)
+          .where(and(eq(userAchievements.sourceId, sessionId), live(userAchievements.deletedAt)))
+          .all();
+        return {
+          ...view,
+          durationMs: elapsedMs(view, ctx.now()),
+          totals: total,
+          exerciseTotals: per,
+          records,
+          badges,
+        };
+      });
     },
 
     recent(limit = 10): Promise<SessionListItem[]> {
