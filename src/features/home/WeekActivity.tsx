@@ -1,5 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { addDays, format, startOfMonth, startOfWeek } from 'date-fns';
-import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { currentWeekStreak, dayKey, weekdayInitials } from '@/core/analytics/analytics';
 import { formatVolume, type WeightUnit } from '@/core/units/units';
@@ -7,7 +9,7 @@ import { useSessionPoints } from '@/data/queries/history';
 import { useToday } from '@/lib/hooks/useToday';
 import { Card, StatTile, Text, colors, spacing } from '@/ui';
 
-/** This week at a glance (one dot per day) plus month and streak stats. */
+/** This week at a glance (one dot per day) plus month and streak stats. Opens the week overview. */
 export function WeekActivity({
   unit,
   weekStartsOn,
@@ -32,43 +34,58 @@ export function WeekActivity({
     today,
   );
   const initials = weekdayInitials(weekStartsOn);
+  const weekVolume = `${formatVolume(
+    thisWeek.reduce((n, p) => n + p.volumeKg, 0),
+    unit,
+  )} ${unit}`;
+  const summary = `${thisWeek.length} workout${thisWeek.length === 1 ? '' : 's'} · ${weekVolume}`;
 
   return (
     <View style={styles.root}>
-      <Card testID="week-activity">
-        <View style={styles.header}>
-          <Text variant="label">This week</Text>
-          <Text variant="caption" tone="secondary" numeric>
-            {thisWeek.length} workout{thisWeek.length === 1 ? '' : 's'} ·{' '}
-            {formatVolume(
-              thisWeek.reduce((n, p) => n + p.volumeKg, 0),
-              unit,
-            )}{' '}
-            {unit}
-          </Text>
-        </View>
-        <View style={styles.days}>
-          {days.map((d, i) => {
-            const done = byDay.has(dayKey(d));
-            const isToday = dayKey(d) === dayKey(today);
-            return (
-              <View
-                key={d}
-                style={styles.day}
-                accessible
-                aria-label={`${format(d, 'EEEE')}: ${done ? 'trained' : 'no workout'}`}
-              >
-                <Text variant="caption" tone={isToday ? 'accent' : 'tertiary'}>
-                  {initials[i]}
-                </Text>
+      <Pressable
+        role="button"
+        aria-label={`This week: ${summary}. Open week overview`}
+        onPress={() => router.push({ pathname: '/week', params: { start: String(weekStart) } })}
+        style={({ pressed }) => pressed && styles.pressed}
+        testID="week-activity-open"
+      >
+        <Card testID="week-activity">
+          <View style={styles.header}>
+            <Text variant="label">This week</Text>
+            <View style={styles.headerRight}>
+              <Text variant="caption" tone="secondary" numeric>
+                {summary}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
+            </View>
+          </View>
+          <View style={styles.days}>
+            {days.map((d, i) => {
+              const done = byDay.has(dayKey(d));
+              const isToday = dayKey(d) === dayKey(today);
+              return (
                 <View
-                  style={[styles.dot, done && styles.dotDone, isToday && !done && styles.dotToday]}
-                />
-              </View>
-            );
-          })}
-        </View>
-      </Card>
+                  key={d}
+                  style={styles.day}
+                  accessible
+                  aria-label={`${format(d, 'EEEE')}: ${done ? 'trained' : 'no workout'}`}
+                >
+                  <Text variant="caption" tone={isToday ? 'accent' : 'tertiary'}>
+                    {initials[i]}
+                  </Text>
+                  <View
+                    style={[
+                      styles.dot,
+                      done && styles.dotDone,
+                      isToday && !done && styles.dotToday,
+                    ]}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        </Card>
+      </Pressable>
       <View style={styles.tiles}>
         <StatTile
           label="Week streak"
@@ -94,6 +111,8 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     marginBottom: spacing.md,
   },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  pressed: { opacity: 0.7 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   day: { alignItems: 'center', gap: spacing.xs, flex: 1 },
   dot: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface2 },

@@ -35,6 +35,8 @@ export async function createTestServices() {
     bundle,
     () => Date.now(),
     () => notifier,
+    // No garbage-collection timers (e.g. a finished mutation's) may outlive a test.
+    { gcTime: Infinity },
   );
   return { services, sqlite, notifications };
 }

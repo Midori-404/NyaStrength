@@ -245,6 +245,44 @@ describe('analytics', () => {
   });
 });
 
+describe('working sets per muscle', () => {
+  it('counts completed working sets by primary muscle within the range', async () => {
+    const t = await createTestRepos();
+    const start = t.now();
+    await logWorkout(t, [
+      {
+        exerciseId: BENCH,
+        sets: [
+          { weightKg: 60, reps: 10, warmup: true },
+          { weightKg: 100, reps: 5 },
+          { weightKg: 100, reps: 5 },
+        ],
+      },
+      { exerciseId: SQUAT, sets: [{ weightKg: 140, reps: 5 }] },
+    ]);
+    const firstEnd = t.now() - 1; // the next workout starts exactly at t.now()
+    await logWorkout(t, [bench([100, 5], [100, 5], [100, 4])]);
+    const all = await t.repos.analytics.muscleSets({ from: start, to: t.now() });
+    // Warm-ups never count; most-trained muscle first.
+    expect(all).toEqual([
+      { muscle: 'chest', sets: 5 },
+      { muscle: 'quadriceps', sets: 1 },
+    ]);
+    // Ranges are by workout start.
+    expect(await t.repos.analytics.muscleSets({ from: start, to: firstEnd })).toEqual([
+      { muscle: 'chest', sets: 2 },
+      { muscle: 'quadriceps', sets: 1 },
+    ]);
+    // Deleted workouts disappear.
+    const latest = (await t.repos.history.list())[0]!;
+    await t.repos.history.deleteWorkout(latest.id);
+    expect(await t.repos.analytics.muscleSets({ from: start, to: t.now() })).toEqual([
+      { muscle: 'chest', sets: 2 },
+      { muscle: 'quadriceps', sets: 1 },
+    ]);
+  });
+});
+
 describe('live workout context', () => {
   it('each exercise carries its last two workouts and all-time bests', async () => {
     const t = await createTestRepos();

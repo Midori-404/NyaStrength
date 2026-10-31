@@ -26,4 +26,6 @@ export const queryKeys = {
   badges: ['records', 'badges'] as const,
   metricTypes: ['body', 'types'] as const,
   metricEntries: (typeId: string) => ['body', 'entries', typeId] as const,
+  progressLayout: ['preferences', 'progressLayout'] as const,
+  muscleSets: (range: DateRange) => ['analytics', 'muscles', range] as const,
 };

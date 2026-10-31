@@ -56,6 +56,23 @@ describe('exercise library', () => {
     await expect(t.repos.exercises.setFavorite('nope', true)).rejects.toThrow(NotFoundError);
   });
 
+  it('filters to custom exercises only, combined with other filters', async () => {
+    const t = await createTestRepos();
+    expect(await t.repos.exercises.list({ customOnly: true })).toEqual([]);
+    const id = await t.repos.exercises.create(custom);
+    const own = await t.repos.exercises.list({ customOnly: true });
+    expect(own.map((e) => e.id)).toEqual([id]);
+    expect(own[0]!.isBuiltin).toBe(false);
+    expect(await t.repos.exercises.list({ customOnly: true, muscles: ['shoulders'] })).toHaveLength(
+      1,
+    );
+    expect(await t.repos.exercises.list({ customOnly: true, muscles: ['quadriceps'] })).toEqual([]);
+    expect(await t.repos.exercises.list({ customOnly: true, search: 'landmine' })).toHaveLength(1);
+    expect(await t.repos.exercises.list({ customOnly: true, search: 'bench' })).toEqual([]);
+    // Built-ins are still listed without the filter.
+    expect((await t.repos.exercises.list({ search: 'landmine press' })).length).toBeGreaterThan(0);
+  });
+
   it('creates custom exercises with validation and unique names', async () => {
     const t = await createTestRepos();
     const id = await t.repos.exercises.create(custom);

@@ -3,9 +3,10 @@
  * code (core/volume, core/e1rm) so charts and statistics use exactly the same rules as the
  * rest of the app.
  */
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte, ne, sql } from 'drizzle-orm';
 
 import type { DateRange } from '@/core/analytics/analytics';
+import type { MuscleGroup } from '@/core/domain/enums';
 import { estimate1rm } from '@/core/e1rm/e1rm';
 import { elapsedMs } from '@/core/session/session';
 import { countsTowardTotals, exerciseTotals } from '@/core/volume/volume';
@@ -23,6 +24,9 @@ export type SessionPoint = {
   sets: number;
   reps: number;
 };
+
+/** Completed working sets (no warm-ups) per primary muscle in a range. */
+export type MuscleSets = { muscle: MuscleGroup; sets: number };
 
 export type ExercisePoint = {
   sessionId: string;
@@ -170,6 +174,38 @@ export function createAnalyticsRepository(ctx: RepositoryContext) {
           sets: r.sets,
           reps: r.reps,
         }));
+      });
+    },
+
+    /** Working sets per primary muscle (most first), counted by the same rule as totals. */
+    muscleSets(range: DateRange): Promise<MuscleSets[]> {
+      return ctx.gate.read(async (db) => {
+        const sets = sql<number>`count(*)`;
+        const rows = await db
+          .select({ muscle: exercises.primaryMuscle, sets })
+          .from(workoutSets)
+          .innerJoin(
+            workoutSessionExercises,
+            eq(workoutSessionExercises.id, workoutSets.sessionExerciseId),
+          )
+          .innerJoin(workoutSessions, eq(workoutSessions.id, workoutSessionExercises.sessionId))
+          .innerJoin(exercises, eq(exercises.id, workoutSessionExercises.exerciseId))
+          .where(
+            and(
+              eq(workoutSessions.status, 'completed'),
+              live(workoutSessions.deletedAt),
+              live(workoutSessionExercises.deletedAt),
+              live(workoutSets.deletedAt),
+              eq(workoutSets.isCompleted, true),
+              ne(workoutSets.setType, 'warmup'),
+              gte(workoutSessions.startedAt, range.from),
+              lte(workoutSessions.startedAt, range.to),
+            ),
+          )
+          .groupBy(exercises.primaryMuscle)
+          .orderBy(desc(sets), asc(exercises.primaryMuscle))
+          .all();
+        return rows.map((r) => ({ muscle: r.muscle, sets: Number(r.sets) }));
       });
     },
 

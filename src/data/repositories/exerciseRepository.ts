@@ -29,6 +29,8 @@ export type ExerciseFilter = {
   muscles?: readonly MuscleGroup[];
   equipment?: readonly Equipment[];
   favoritesOnly?: boolean;
+  /** Only the user's own (custom) exercises. */
+  customOnly?: boolean;
   /** Archived custom exercises are hidden unless requested. */
   includeArchived?: boolean;
 };
@@ -206,6 +208,7 @@ export function createExerciseRepository(ctx: RepositoryContext) {
       if (filter.equipment?.length)
         conditions.push(inArray(exercises.equipment, [...filter.equipment]));
       if (filter.favoritesOnly) conditions.push(sql`${isFavoriteExpr} = 1`);
+      if (filter.customOnly) conditions.push(eq(exercises.isBuiltin, false));
       return ctx.gate.read(async (db) => {
         const rows = await db
           .select(listColumns)

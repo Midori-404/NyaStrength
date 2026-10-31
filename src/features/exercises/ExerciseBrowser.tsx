@@ -89,6 +89,7 @@ export function ExerciseBrowser({ mode, selected = [], onPress }: Props) {
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [customOnly, setCustomOnly] = useState(false);
   const deferredSearch = useDeferredValue(search);
 
   const filter = useMemo(
@@ -97,8 +98,9 @@ export function ExerciseBrowser({ mode, selected = [], onPress }: Props) {
       muscles: muscle ? [muscle] : undefined,
       equipment: equipment ? [equipment] : undefined,
       favoritesOnly: favoritesOnly || undefined,
+      customOnly: customOnly || undefined,
     }),
-    [deferredSearch, muscle, equipment, favoritesOnly],
+    [deferredSearch, muscle, equipment, favoritesOnly, customOnly],
   );
   const list = useExerciseList(filter);
   const { setFavorite } = useExerciseMutations();
@@ -147,6 +149,13 @@ export function ExerciseBrowser({ mode, selected = [], onPress }: Props) {
             label="★ Favourites"
             selected={favoritesOnly}
             onPress={() => setFavoritesOnly((v) => !v)}
+            testID="filter-favourites"
+          />
+          <Chip
+            label="Custom"
+            selected={customOnly}
+            onPress={() => setCustomOnly((v) => !v)}
+            testID="filter-custom"
           />
           {MUSCLE_GROUPS.map((m) => (
             <Chip
@@ -186,11 +195,19 @@ export function ExerciseBrowser({ mode, selected = [], onPress }: Props) {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           list.isSuccess ? (
-            <EmptyState
-              icon="search-outline"
-              title="No exercises found"
-              message="Try another search or clear the filters. You can also create a custom exercise."
-            />
+            customOnly && !filter.search && !filter.muscles && !filter.equipment ? (
+              <EmptyState
+                icon="create-outline"
+                title="No custom exercises yet"
+                message="Exercises you create appear here. Use the + button to add one."
+              />
+            ) : (
+              <EmptyState
+                icon="search-outline"
+                title="No exercises found"
+                message="Try another search or clear the filters. You can also create a custom exercise."
+              />
+            )
           ) : null
         }
       />

@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Phase 4 (analytics) is complete.** It is waiting for your approval before Phase 5 (accounts, sync, export) starts.
+**Phase 4 (analytics) is complete, plus your first round of feedback** (week overview, customizable Progress, Custom exercise category). It is waiting for your approval before Phase 5 (accounts, sync, export) starts.
 
 | Phase                    | Status                         |
 | ------------------------ | ------------------------------ |
@@ -54,10 +54,19 @@ Please try these on your phone. The Phase 3 checklist (keypad, rest timer, notif
 7. **Body:** Profile → **Body measurements** → Body Weight → **Log body weight**. After two entries a trend chart appears. Bodyweight exercises (pull-ups) then count volume from your body weight.
 8. **Badges:** Profile → **Records & badges**. "First workout" is earned; locked badges show what they need.
 9. **Home:** shows this week's training days, your week streak and recent records.
+10. **Week overview (feedback):** tap the **This week** card on Home. You see the week's totals (workouts, volume, sets, reps, time, records), a comparison with last week, working sets per muscle, and every day with its workouts. Tap a workout to open it; use the arrows to browse earlier weeks.
+11. **Customize Progress (feedback):** on Progress tap the **sliders icon** (top right). Switch sections off, move them with the arrows, and close the sheet. Your choice is remembered after restarting the app; **Reset** brings everything back.
+12. **Custom exercises (feedback):** in the exercise library or the "Add exercises" picker, tap the **Custom** chip to see only your own exercises. It combines with search, muscle and equipment filters.
 
 ---
 
 ## Completed features
+
+### Feedback round after Phase 4
+
+- **Week overview** (`src/app/week.tsx`, model in `src/core/analytics/week.ts`): opened from the Home "This week" card. Shows the week's dates (prev/next arrows, never into the future), totals with active days, a comparison with the previous week, **working sets per muscle** (completed non-warm-up sets by primary muscle, `analytics.muscleSets`), and all seven days with their workouts ("Rest day" for past empty days). Weeks follow the week-start setting and are DST-safe.
+- **Customizable Progress tab** (`src/core/analytics/progressLayout.ts`, `CustomizeProgressSheet`): choose which of the 8 sections are shown (summary, volume per week, workouts per week, volume/reps/duration per workout, exercise progress, recent records) and their order. Stored device-locally in `app_kv` (`ui.progressLayout`), validated and normalised on read, so new sections in later versions appear automatically and bad values fall back to the default. If everything is hidden, the screen offers a way back.
+- **Custom exercise category:** a **Custom** chip in the exercise library and picker (`customOnly` filter → `is_builtin = 0`), combinable with every other filter, with its own empty state.
 
 ### Phase 4: analytics
 
@@ -91,7 +100,7 @@ Please try these on your phone. The Phase 3 checklist (keypad, rest timer, notif
 
 ## Tests
 
-`npm run verify`: **38 suites, 304 tests, all passing.** Typecheck, lint and formatting are clean.
+`npm run verify`: **43 suites, 340 tests, all passing.** Typecheck, lint and formatting are clean.
 
 | Area                            | File                                                                                                       | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -105,13 +114,21 @@ Please try these on your phone. The Phase 3 checklist (keypad, rest timer, notif
 | Charts, formatting              | `src/ui/charts/geometry.test.ts`, `src/features/records/format.test.ts`, `src/features/body/units.test.ts` | Plot box, scales, zero-based vs tight axes, paths, column shape and width cap, hit-testing, tooltip clamping; record text per type and unit; body measurement units                                                                                                                                                                                                                                                                                 |
 | **UI, full stack**              | `src/features/history/History.test.tsx`                                                                    | History list with PR markers, search, navigation; calendar totals; **editing a past weight in the UI recalculates totals and removes the PR**; deleting a workout; Progress totals, charts and records; Home week streak                                                                                                                                                                                                                            |
 | UI: live records                | `src/features/workout/LiveRecords.test.tsx`                                                                | Suggestion shows "80 kg × 10 or 82.5 kg × 8", fills empty sets; new heaviest set toast                                                                                                                                                                                                                                                                                                                                                              |
+| Feedback: week overview         | `src/core/analytics/week.test.ts`, `src/features/home/WeekOverview.test.tsx`                               | Week bounds for Mon/Sun/Sat starts; week shifting; route param parsing (invalid and future → this week); day grouping at midnight edges; totals and active days; change labels. UI: Home card opens the right week; totals, last-week comparison (+216 %), sets per muscle, days with workouts, today and future days; browsing back and forward with the forward arrow disabled on the current week                                                |
+| Feedback: Progress layout       | `src/core/analytics/progressLayout.test.ts`, `src/features/progress/CustomizeProgress.test.tsx`            | Defaults; invalid stored values; unknown/duplicate ids dropped and new sections appended; toggle and move at both ends. UI: hiding and reordering sections, saved to the database, restored on the next visit, Reset, and the "everything hidden" state                                                                                                                                                                                             |
+| Feedback: Custom exercises      | `tests/data/exercises.test.ts`, `src/features/exercises/ExerciseBrowser.test.tsx`                          | `customOnly` alone and with muscle and search filters; UI chip selection, combination with a muscle chip, empty state                                                                                                                                                                                                                                                                                                                               |
 | Earlier phases                  | (all other suites)                                                                                         | Units, schema, gate, repositories, plates, volume, rest timer, sessions, keypad, live workout UI, routines — all still passing                                                                                                                                                                                                                                                                                                                      |
 
 Further verification:
 
 - **Native bundles** compile for iOS and Android (Hermes, 7.1 MB each).
 - **Web smoke test** (real Chromium) passed 3 out of 3 runs: Phase 2–3 flow, then History list and detail, calendar, Progress totals and charts, the "First workout" badge, and logging body weight; no console errors.
-- **Screens checked visually:** Progress, History calendar, Records & badges, history detail.
+- **Screens checked visually:** Progress, History calendar, Records & badges, history detail, week overview, Home.
+- **Feedback round:** the web smoke test also hides a Progress chart, reloads (still hidden), resets it, opens the week overview from Home and browses back a week, and selects the Custom exercise category. Passed with no console errors.
+
+### Fixed during the feedback round
+
+- **Test helper leak:** the UI test services did not pass `gcTime: Infinity`, so a finished mutation's 5-minute clean-up timer kept Jest from exiting. Only tests (not the app) were affected.
 
 ### Bugs found and fixed during Phase 4
 
@@ -156,4 +173,6 @@ Further verification:
 | 2026-10-31 | **Charts: custom single-series SVG (`react-native-svg`) instead of victory-native + Skia**                      | Every chart is one series; lighter, works on web without a WebAssembly bootstrap, geometry unit-tested, follows the dataviz specs. Changes plan decision D5. |
 | 2026-10-31 | Weekly charts switch to monthly beyond ~60 weeks; series downsampled to 200 points                              | Readable columns and fast rendering with long histories                                                                                                      |
 | 2026-10-31 | Overload suggestions use the weakest set at the top working weight                                              | The set that limits progress decides; avoids suggesting increases after one good set                                                                         |
+| 2026-10-31 | Progress section choice stored device-locally in `app_kv`, not on the synced profile                            | It is a display preference that can differ between a phone and a tablet; can move to the profile later if you prefer it to follow the account                |
+| 2026-10-31 | Week overview browses weeks inside the screen; the route param only picks the first week                        | Back always returns to Home in one step                                                                                                                      |
 | 2026-10-31 | Body measurements stored canonically (kg, cm, %), shown in the user's unit                                      | Lossless switching between kg/cm and lb/in                                                                                                                   |

@@ -47,6 +47,16 @@ export function useSessionPoints(range: DateRange) {
   });
 }
 
+export function useMuscleSets(range: DateRange) {
+  const repos = useRepositories();
+  return useQuery({
+    queryKey: queryKeys.muscleSets(range),
+    queryFn: () => repos.analytics.muscleSets(range),
+    meta: { tables: HISTORY_TABLES },
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useExerciseSeries(exerciseId: string | undefined, range: DateRange) {
   const repos = useRepositories();
   return useQuery({

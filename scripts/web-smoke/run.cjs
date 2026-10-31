@@ -187,6 +187,40 @@ function check(condition, message) {
     check(true, 'Progress shows totals and charts');
     if (shots) await page.screenshot({ path: path.join(shots, 'progress.png') });
 
+    // ---- Feedback round: customizable Progress, week overview, Custom exercises ----
+    await page.getByTestId('progress-customize').click();
+    await page.getByTestId('customize-progress').waitFor({ timeout: 10000 });
+    await page.getByTestId('customize-toggle-volumePerPeriod').click();
+    await page.getByTestId('customize-done').click();
+    await page.getByTestId('chart-weekly-volume').waitFor({ state: 'detached', timeout: 10000 });
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByLabel('Workouts: 1').waitFor({ timeout: 15000 });
+    check(
+      (await page.getByTestId('chart-weekly-volume').count()) === 0,
+      'Progress: a hidden chart stays hidden after a reload',
+    );
+    await page.getByTestId('progress-customize').click();
+    await page.getByTestId('customize-reset').click();
+    await page.getByTestId('customize-done').click();
+    await page.getByTestId('chart-weekly-volume').waitFor({ timeout: 10000 });
+    check(true, 'Progress: Reset shows every section again');
+
+    await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'networkidle' });
+    await page.getByTestId('week-activity-open').click();
+    await page.getByTestId('week-overview').waitFor({ timeout: 15000 });
+    await page.locator('[data-testid^="history-row-"]').first().waitFor({ timeout: 10000 });
+    await page.getByLabel(/^Workouts: 1 on 1 day$/).waitFor({ timeout: 10000 });
+    check(true, 'Home "This week" opens the week overview with the workout');
+    if (shots) await page.screenshot({ path: path.join(shots, 'week.png'), fullPage: true });
+    await page.getByTestId('week-prev').click();
+    await page.getByText('No workouts this week').waitFor({ timeout: 10000 });
+    check(true, 'Week overview browses to the previous week');
+
+    await page.goto(`http://localhost:${PORT}/exercises`, { waitUntil: 'networkidle' });
+    await page.getByTestId('filter-custom').click();
+    await page.getByText('No custom exercises yet').waitFor({ timeout: 10000 });
+    check(true, 'Exercise library has a Custom category');
+
     await page.goto(`http://localhost:${PORT}/records`, { waitUntil: 'networkidle' });
     await page.getByTestId('badge-first_workout').waitFor({ timeout: 15000 });
     check(
