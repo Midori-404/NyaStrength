@@ -47,8 +47,28 @@ const FRIENDLY: Record<string, string> = {
   session_not_found: 'Your session has ended. Sign in again.',
 };
 
+/** Errors from Supabase's API gateway mean the app's configuration is wrong, not the user. */
+function configurationError(message: string): CloudError | null {
+  if (/invalid path specified in request url|no route matched/i.test(message)) {
+    return new CloudError(
+      'The app is pointed at the wrong Supabase address. EXPO_PUBLIC_SUPABASE_URL in .env must be the Project URL, like https://abcd.supabase.co (nothing after .co).',
+      'config_url',
+    );
+  }
+  if (/invalid api key|no api key found|invalid jwt/i.test(message)) {
+    return new CloudError(
+      'The Supabase key in .env is not valid. Copy the anon / publishable key from Project Settings → API into EXPO_PUBLIC_SUPABASE_ANON_KEY.',
+      'config_key',
+    );
+  }
+  return null;
+}
+
 export function toCloudError(error: unknown): CloudError {
   if (error instanceof CloudError) return error;
+  const raw = (error as { message?: unknown } | null)?.message;
+  const config = typeof raw === 'string' ? configurationError(raw) : null;
+  if (config) return config;
   if (isAuthRetryableFetchError(error)) {
     return new CloudError("Can't reach the server. Check your connection.", 'network', true);
   }

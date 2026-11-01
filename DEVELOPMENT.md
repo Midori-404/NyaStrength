@@ -53,7 +53,8 @@ Accounts are optional; the app works fully without them. To turn on backup and s
    ```bash
    cp .env.example .env
    ```
-   Then restart `npm start` (Expo reads `.env` at start). `.env` is git-ignored. The anon key is meant to be public: row-level security protects the data.
+   Use the **Project URL** exactly, `https://<project-ref>.supabase.co`, with nothing after `.co` (not the `/rest/v1/` API address and not the dashboard link). The app now trims such paths itself, but other tools won't.
+   Then restart with a cleared cache so the new values are picked up: `npx expo start -c`. `.env` is git-ignored. The anon key is meant to be public: row-level security protects the data.
 6. Open **Profile → Account & sync → Sign in or create account**.
 
 Supabase occasionally renames dashboard menus; if a name above differs, the same setting is under Authentication or Project Settings.
@@ -179,6 +180,10 @@ Further verification:
 - **Web smoke test** (real Chromium) passed 3 out of 3 runs: Phase 2–3 flow, then History list and detail, calendar, Progress totals and charts, the "First workout" badge, and logging body weight; no console errors.
 - **Screens checked visually:** Progress, History calendar, Records & badges, history detail, week overview, Home.
 - **Feedback round:** the web smoke test also hides a Progress chart, reloads (still hidden), resets it, opens the week overview from Home and browses back a week, and selects the Custom exercise category. Passed with no console errors.
+
+### Fixed after Phase 5 (your report)
+
+- **"Invalid path specified in request URL" when creating an account.** That message comes from Supabase's gateway when the request goes to an address that doesn't exist, which happens when `EXPO_PUBLIC_SUPABASE_URL` contains a path such as `/rest/v1/` (the client adds `/auth/v1/signup` itself). The app now keeps only the `https://<ref>.supabase.co` part (and turns a dashboard link into the project URL). If the address or key is still wrong, it says so in plain words instead of showing the gateway message.
 
 ### Bugs found and fixed during Phase 5
 

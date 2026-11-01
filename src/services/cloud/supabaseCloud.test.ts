@@ -1,6 +1,6 @@
 import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { readCloudConfig } from './config';
+import { normalizeSupabaseUrl, readCloudConfig } from './config';
 import { createSupabaseRemote, toCloudError } from './supabaseCloud';
 import { CloudError } from './types';
 
@@ -23,7 +23,42 @@ describe('readCloudConfig', () => {
   });
 });
 
+describe('normalizeSupabaseUrl', () => {
+  it.each([
+    ['https://abcd.supabase.co', 'https://abcd.supabase.co'],
+    ['https://abcd.supabase.co/', 'https://abcd.supabase.co'],
+    // The pasted API URL (what caused "Invalid path specified in request URL").
+    ['https://abcd.supabase.co/rest/v1/', 'https://abcd.supabase.co'],
+    ['https://abcd.supabase.co/auth/v1', 'https://abcd.supabase.co'],
+    ['  "https://abcd.supabase.co"  ', 'https://abcd.supabase.co'],
+    [
+      'https://supabase.com/dashboard/project/abcdefgh/settings/api',
+      'https://abcdefgh.supabase.co',
+    ],
+    ['http://127.0.0.1:54321/', 'http://127.0.0.1:54321'],
+  ])('%s → %s', (input, expected) => {
+    expect(normalizeSupabaseUrl(input)).toBe(expected);
+  });
+
+  it('rejects things that are not URLs', () => {
+    expect(normalizeSupabaseUrl('abcd.supabase.co')).toBeNull();
+    expect(normalizeSupabaseUrl('')).toBeNull();
+  });
+});
+
 describe('toCloudError', () => {
+  it('explains a wrong Supabase address or key in .env', () => {
+    const path = toCloudError(
+      new AuthApiError('Invalid path specified in request URL', 404, undefined),
+    );
+    expect(path.code).toBe('config_url');
+    expect(path.message).toMatch(/EXPO_PUBLIC_SUPABASE_URL/);
+    expect(toCloudError({ message: 'no Route matched with those values' }).code).toBe('config_url');
+    expect(toCloudError(new AuthApiError('Invalid API key', 401, undefined)).code).toBe(
+      'config_key',
+    );
+  });
+
   it('turns auth errors into friendly messages', () => {
     const wrong = toCloudError(
       new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
