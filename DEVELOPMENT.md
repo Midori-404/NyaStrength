@@ -28,7 +28,7 @@ npm start            # scan the QR code with Expo Go (Android) or the Camera app
 
 If your phone can't reach your computer on the same Wi-Fi, use `npx expo start --tunnel`.
 
-**Updating an existing copy:** `git restore package-lock.json`, then `git pull`, then `npm ci`.
+**Updating an existing copy:** `git restore package.json package-lock.json`, then `git pull`, then `npm ci`. If you use `npx expo start --tunnel`, install its helper once globally with `npm install -g @expo/ngrok`, so Expo doesn't add it to `package.json` (which would block the next `git pull`).
 
 | Command                                                               | Purpose                                                                                          |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -58,6 +58,58 @@ Accounts are optional; the app works fully without them. To turn on backup and s
 6. Open **Profile → Account & sync → Sign in or create account**.
 
 Supabase occasionally renames dashboard menus; if a name above differs, the same setting is under Authentication or Project Settings.
+
+### Installable builds (Android and iOS)
+
+Builds are compiled in Expo's cloud with **EAS Build** (configuration in `eas.json`); nothing needs installing besides Node. You need a free Expo account (expo.dev/signup). **iOS additionally needs an Apple Developer Program membership ($99/year)**: Apple allows no other way to install an app on iPhones.
+
+**One-time setup** (in the project folder):
+
+```bash
+npx eas-cli@latest login
+```
+
+```bash
+npx eas-cli@latest init
+```
+
+`init` creates the project on expo.dev and writes its id into `app.json`; commit that change.
+
+The Supabase values in `.env` are not uploaded to the build servers (`.env` is git-ignored), so store them in EAS. Run each line once for `preview` and once more with `--environment production`:
+
+```bash
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value https://your-ref.supabase.co --visibility plaintext
+```
+
+```bash
+npx eas-cli@latest env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value your-anon-key --visibility plaintext
+```
+
+**Android: an APK to install directly**
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+Say **Yes** when asked to generate a keystore (EAS keeps it safe; every update must be signed with it). After about 10–20 minutes you get a link and QR code: open it on the Android phone, download, and install (allow "install unknown apps" for your browser when asked). Share the same link with anyone who should get the app.
+
+**iOS: TestFlight (recommended)**
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+```
+
+```bash
+npx eas-cli@latest submit --platform ios --latest
+```
+
+EAS asks you to sign in with your Apple ID and creates the certificates and the App Store Connect app for you. When processing finishes, add testers in App Store Connect → TestFlight; they install it with Apple's **TestFlight** app. (Alternative without TestFlight: register each iPhone with `npx eas-cli@latest device:create`, then build with `--profile preview`.)
+
+**Store releases:** the `production` profile makes an App Store build and an Android App Bundle for Google Play (Play Console has a one-time $25 fee; the first upload is done by hand in the Play Console). Build numbers increase automatically; raise `version` in `app.json` for each public release.
+
+**Before the first store upload:** the app ids `app.nyastrength` (iOS `bundleIdentifier`, Android `package` in `app.json`) must not be taken by someone else and can never change afterwards. If you prefer your own, e.g. `com.yourname.nyastrength`, change both before the first upload.
+
+**Permissions the app asks for:** notifications (rest timer and reminders). It does not request microphone, storage, location or background audio, which keeps store reviews simple.
 
 ### Full device checklist
 
