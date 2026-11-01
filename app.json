@@ -64,6 +64,12 @@
     "backgroundColor": "#0B0B0D",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "63aebc06-35a3-4faa-90fb-a7cbfcc22445"
+      }
+    },
+    "owner": "midori-404"
   }
 }
