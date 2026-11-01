@@ -16,6 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { CloudSyncWatcher } from '@/features/account/CloudSyncWatcher';
 import { ReminderWatcher } from '@/features/reminders/ReminderWatcher';
+import { sheetScreenOptions } from '@/lib/navigation/sheetScreen';
 import { ServicesProvider } from '@/features/boot/ServicesProvider';
 import { useAppServices } from '@/features/boot/useAppServices';
 import { RestTimerWatcher } from '@/features/workout/RestTimerWatcher';
@@ -90,8 +91,8 @@ export default function RootLayout() {
                   }}
                 >
                   <Stack.Screen name="(tabs)" />
-                  <Stack.Screen name="session/active" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="exercises/pick" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="session/active" options={sheetScreenOptions} />
+                  <Stack.Screen name="exercises/pick" options={sheetScreenOptions} />
                 </Stack>
                 <RestTimerWatcher />
                 <CloudSyncWatcher />

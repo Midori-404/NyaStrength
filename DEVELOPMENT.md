@@ -183,6 +183,8 @@ Further verification:
 
 ### Fixed after Phase 5 (your report)
 
+- **iOS: "Finish" and "Cancel workout" did nothing.** The live workout and the exercise picker opened as native iOS modal sheets. App dialogs and toasts are drawn at the app's root, and iOS can't show them above a native modal, so the confirmation ("Finish this workout?") opened but stayed invisible and the app waited for an answer. Those screens now slide up as normal screens (swipe down to close), so dialogs appear above them on iOS just as on Android and the web. A test guards against switching back to native modals (`src/lib/navigation/sheetScreen.ts`).
+
 - **"Invalid path specified in request URL" when creating an account.** That message comes from Supabase's gateway when the request goes to an address that doesn't exist, which happens when `EXPO_PUBLIC_SUPABASE_URL` contains a path such as `/rest/v1/` (the client adds `/auth/v1/signup` itself). The app now keeps only the `https://<ref>.supabase.co` part (and turns a dashboard link into the project URL). If the address or key is still wrong, it says so in plain words instead of showing the gateway message.
 
 ### Bugs found and fixed during Phase 5
