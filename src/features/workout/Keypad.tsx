@@ -51,7 +51,7 @@ function KeyButton({
       ]}
     >
       {children ?? (
-        <Text variant="heading" numeric>
+        <Text variant="heading" numeric maxFontSizeMultiplier={1.3}>
           {label}
         </Text>
       )}

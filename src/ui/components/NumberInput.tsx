@@ -67,6 +67,7 @@ export function NumberInput({
       placeholder={placeholder}
       placeholderTextColor={colors.textTertiary}
       selectTextOnFocus
+      maxFontSizeMultiplier={1.3}
       returnKeyType="done"
       style={[styles.input, width === 'fill' ? styles.fill : { width }]}
     />

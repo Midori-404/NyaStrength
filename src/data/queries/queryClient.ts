@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryCache, QueryClient } from '@tanstack/react-query';
 
 import { overlaps, type ChangeBus, type TableName } from '../events';
 
@@ -20,9 +20,16 @@ declare module '@tanstack/react-query' {
  */
 export function createAppQueryClient(
   bus: ChangeBus,
-  options: { gcTime?: number } = {},
+  options: {
+    gcTime?: number;
+    /** Called once per failed load, so a failure is never silent (the app shows a toast). */
+    onQueryError?: (error: unknown) => void;
+  } = {},
 ): { client: QueryClient; dispose: () => void } {
   const client = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => options.onQueryError?.(error),
+    }),
     defaultOptions: {
       queries: {
         networkMode: 'always',

@@ -65,6 +65,7 @@ export default function HistoryScreen() {
               value={search}
               onChangeText={setSearch}
               placeholder="Search workouts or exercises"
+              aria-label="Search workouts or exercises"
               autoCorrect={false}
               returnKeyType="search"
               testID="history-search"

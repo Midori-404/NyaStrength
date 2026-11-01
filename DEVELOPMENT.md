@@ -2,16 +2,16 @@
 
 ## Current phase
 
-**Phase 5 (accounts, sync, export, reminders) is complete.** It is waiting for your approval before Phase 6 (polish and testing) starts. To use accounts and sync you need to connect a Supabase project: see [Supabase setup](#supabase-setup-accounts-and-sync) below. Without it, the app works fully offline as before.
+**Phase 6 (polish and testing) is complete — all six planned phases are built.** What remains is your run of the [full device checklist](#full-device-checklist) on a real phone; anything it finds I'll fix. Accounts and sync need a Supabase project ([setup](#supabase-setup-accounts-and-sync)); without one the app works fully offline.
 
-| Phase                    | Status                         |
-| ------------------------ | ------------------------------ |
-| 1 Planning               | ✅ Approved                    |
-| 2 Setup and foundation   | ✅ Complete                    |
-| 3 Core workout features  | ✅ Complete                    |
-| 4 Analytics              | ✅ Complete                    |
-| 5 Accounts, sync, export | ✅ Complete, awaiting approval |
-| 6 Polish and testing     | ⏳ Not started                 |
+| Phase                    | Status                                      |
+| ------------------------ | ------------------------------------------- |
+| 1 Planning               | ✅ Approved                                 |
+| 2 Setup and foundation   | ✅ Complete                                 |
+| 3 Core workout features  | ✅ Complete                                 |
+| 4 Analytics              | ✅ Complete                                 |
+| 5 Accounts, sync, export | ✅ Complete                                 |
+| 6 Polish and testing     | ✅ Complete, awaiting your device checklist |
 
 ---
 
@@ -59,44 +59,83 @@ Accounts are optional; the app works fully without them. To turn on backup and s
 
 Supabase occasionally renames dashboard menus; if a name above differs, the same setting is under Authentication or Project Settings.
 
-### Device checklist (Phase 5)
+### Full device checklist
 
-Please try these on your phone. The Phase 3 and 4 checklists still apply; they are in this file's git history.
+Run these in Expo Go (or a development build) on a phone, ideally on both iOS and Android. Each item says what you should see. Tick them off and send me anything that differs, with a screenshot if you can.
 
-1. **Without an account:** everything works as before. Profile → **Account & sync** says sync is optional (or "not set up in this build" before step 5 above).
-2. **Create an account** (Profile → Sign in or create account → Create account). If email confirmation is on, open the link from the email **on the phone**: the app opens and signs you in. Your existing workouts are uploaded. The Home screen shows a small **Synced** badge.
-3. **Second device:** sign in with the same account on another phone (or the web build). Your workouts, routines, custom exercises, favourites, measurements and settings appear; records and badges are rebuilt there.
-4. **Both ways:** log or edit a workout on one device. Within about 15 seconds (or with **Sync now**), it is uploaded; the other device picks it up when you open the app or tap Sync now.
-5. **Offline:** turn on airplane mode, log a set. The badge says **Offline** with the number of waiting changes. Turn the network back on: it syncs by itself.
-6. **Sign out:** choose **keep data** (it stays, still yours) or **remove data** (pending changes are uploaded first, then the device is cleared).
-7. **Another account on the same phone:** signing in asks whether to erase this device and download that account, or add this device's workouts to it. Nothing is uploaded before you choose.
-8. **Forgot password:** request the link, open it on the phone, choose a new password.
-9. **Export:** Profile → **Export & backup**: workouts CSV and measurements CSV open in a spreadsheet; **Back up everything** saves a JSON file (share sheet → Files / Drive / email).
-10. **Restore:** **Restore from backup**, pick the JSON file, confirm. The device's data is replaced by the backup.
-11. **Reminders:** Profile → **Workout reminders** → Add reminder. Choose days, time and optionally a routine. Allow notifications when asked. The notification arrives at that time, with the app closed.
-12. **Delete account:** type DELETE, then choose whether to keep the workouts on this phone. The account and its cloud data are gone; signing in again fails.
+**A. First launch and basics**
 
-<details>
-<summary>Phase 4 and feedback checklist (still valid)</summary>
+1. The new **cat-and-barbell icon** shows on the home screen of a build (Expo Go shows its own icon); the splash shows the mark on near-black.
+2. Home greets you, shows "No workouts yet" and a **Start empty workout** button. All five tabs open.
+3. Profile → **Units**: switch to pounds and back; weights everywhere follow.
 
-1. **Records:** log Barbell Bench Press at, say, 60 kg × 8 and finish. Next workout, do 62.5 kg × 8. Completing that set shows **"🏆 New heaviest set"** straight away, and the summary says **"N new personal records"** with the previous value.
-2. **Suggestions:** in that second workout the bench card shows a **NEXT** line (e.g. "60 kg × 9 or 62.5 kg × 8"). Tap it: you see why, and can fill your empty sets with one option. Turn it off in **Profile → Progression suggestions**.
-3. **History:** the History tab lists your workouts (trophy count for PRs). Search "bench", filter by an exercise, and switch to **Calendar**: workout days are shaded and tapping a day lists them.
-4. **Editing:** open a past workout → **Edit**. Change a weight, add or delete a set, then **Done**. Totals and records update. The **⋯** menu renames it, changes its date and time, adds a note, or deletes it.
-5. **Progress:** change the date range (7D … All, Custom with two taps on the calendar). Touch a chart to see the value at that point; the list icon shows the same data as a table. Pick an exercise to see heaviest set and estimated-1RM trends.
-6. **Exercise page:** open an exercise you have done: best weight, best reps, estimated 1RM, totals, charts and its record history.
-7. **Body:** Profile → **Body measurements** → Body Weight → **Log body weight**. After two entries a trend chart appears. Bodyweight exercises (pull-ups) then count volume from your body weight.
-8. **Badges:** Profile → **Records & badges**. "First workout" is earned; locked badges show what they need.
-9. **Home:** shows this week's training days, your week streak and recent records.
-10. **Week overview (feedback):** tap the **This week** card on Home. You see the week's totals (workouts, volume, sets, reps, time, records), a comparison with last week, working sets per muscle, and every day with its workouts. Tap a workout to open it; use the arrows to browse earlier weeks.
-11. **Customize Progress (feedback):** on Progress tap the **sliders icon** (top right). Switch sections off, move them with the arrows, and close the sheet. Your choice is remembered after restarting the app; **Reset** brings everything back.
-12. **Custom exercises (feedback):** in the exercise library or the "Add exercises" picker, tap the **Custom** chip to see only your own exercises. It combines with search, muscle and equipment filters.
+**B. Exercise library and routines**
 
-</details>
+4. Workout tab → library icon: search "bench", filter **Chest** + **Barbell**, star an exercise, tap **Custom** (only your own exercises). Open an exercise: image (needs internet the first time) and instructions.
+5. Library **+**: create a custom exercise, edit it, delete it.
+6. Workout tab → **New** → **New program** (e.g. PPL), then **New routine**: name, **Add exercises** (3), set reps / weight / RIR (on a narrow phone every box lines up under its heading), and use an exercise's menu → **Superset with next exercise**. Tap the exercise notes box: the screen scrolls so you can see what you type, and **Save routine** stays above the keyboard. Leaving with unsaved changes asks first.
+
+**C. Logging a workout**
+
+7. **Start workout** on the routine. Tap a weight cell, type with the keypad, **Next** for reps, **Done**. Tap ✓: the row turns lime, you feel a vibration, the rest timer starts. In a superset, "up next" moves to the partner exercise without starting rest.
+8. Tap a lime ✓ again to undo it. **Add workout note**: the note box sits just above the keyboard.
+9. Start a 30 s rest and lock the phone: a **"Rest is over"** notification arrives (allow notifications when asked). With the app open, a chime plays instead.
+10. Force-quit the app mid-workout. On reopening, the **Resume** bar is above the tabs; sets and the running rest timer are still there.
+11. Pause, then log a set (it resumes). **Finish** asks for confirmation (iOS and Android) and opens the summary with duration, volume, sets, reps and any new records. **Cancel workout** also asks first.
+12. Plate calculator: 100 kg → **25 + 15** per side; with 25 kg plates set to 0 pairs → **20 + 20**.
+13. Next time you do the same exercise it shows **Previous** values and a **NEXT** suggestion (e.g. "60 kg × 9 or 62.5 kg × 8"); tapping ✓ on an empty set logs the previous values.
+
+**D. History, progress, records**
+
+14. History: search, filter by exercise, **Calendar** view. Open a workout → **Edit**: change a weight, add or delete a set, **Done**; totals and records update. **⋯ → Change date and time** opens a calendar with hour and minute (future times can't be chosen), then the duration.
+15. Progress: change the range, touch a chart, switch a chart to its table (long tables show "Show 30 more"). The **sliders icon** hides and reorders sections and remembers it.
+16. Home → **This week** opens the week overview; the arrows browse earlier weeks.
+17. Profile → **Body measurements** → log body weight twice: a trend chart appears; an entry's menu → **Change date** uses the same calendar picker.
+18. Profile → **Records & badges**: "First workout" is earned.
+
+**E. Accounts and sync** (needs Supabase set up)
+
+19. Create an account (confirm the email on the phone if asked): existing workouts upload; Home shows **Synced**.
+20. Sign in on a second device or the web build: everything appears there; records and badges are rebuilt.
+21. Edit on one device: within about 15 s (or with **Sync now**) the other device gets it.
+22. Airplane mode, log a set: the badge says **Offline** with the waiting changes; reconnect and it syncs by itself.
+23. Sign out keeping or removing data; sign in with a different account: you are asked before anything is uploaded.
+24. Forgot password: the email link opens the app and lets you set a new password.
+25. Delete account (type DELETE): the account is gone; signing in again fails.
+
+**F. Export, restore, reminders**
+
+26. Profile → **Export & backup**: the workouts CSV opens in a spreadsheet; **Back up everything** saves a JSON file; **Restore from backup** with that file replaces the device's data after confirmation.
+27. Profile → **Workout reminders** → add one for a few minutes ahead: the notification arrives with the app closed. Turning it off cancels it.
+
+**G. Accessibility and resilience (Phase 6)**
+
+28. Phone settings → largest text size: screens stay readable; set cells and the keypad shrink text to fit rather than cutting it off.
+29. Turn on **VoiceOver** (iOS) or **TalkBack** (Android): swipe through Home, the live workout and Profile; every button is announced with a name.
+30. Turn on **Reduce motion**: dialogs appear without sliding.
+31. A long workout (10+ exercises): ticking sets and the running clock feel instant; scrolling is smooth.
 
 ---
 
 ## Completed features
+
+### Phase 6: polish and testing
+
+- **Performance** (measured with render-count tests):
+  - The live workout's clock ticks in its own component: **0** exercise cards or set rows re-render per second (before: every card, every second).
+  - Ticking one set re-renders **1** set row instead of all of them.
+  - Long lists load a page at a time ("Show 30 more"): body measurements, all records, chart table views. The chart table used to overflow onto the content below it.
+- **Errors are never silent:**
+  - A crash screen (**Try again** / **Go to Home**) for the whole app, the tabs and the live workout.
+  - A failed load shows a toast, and the workout, exercise and routine detail screens show the error with **Try again**.
+- **Accessibility:**
+  - Every text colour meets WCAG AA (4.5:1) on every background, checked by a test; the dim caption grey was raised.
+  - An automated screen-reader audit of 12 screens: every control has a role and a name (two search boxes were fixed).
+  - Large system text is respected; dense number cells are capped and shrink to fit.
+  - Dialogs don't slide when Reduce motion is on.
+- **Date and time picker** replaces typed "YYYY-MM-DD HH:mm" entry: calendar, hour and minute, no future times. Used for a past workout's start time and for measurement dates.
+- **Branding:** a cat-and-barbell icon generated from one SVG (`assets/brand/mark.svg`, `npm run icons`): iOS icon, Android adaptive foreground/background/monochrome, splash mark and favicon.
+- **Edge cases** covered by tests: workouts across midnight, accented and emoji text through CSV and backups, name limits. Two unused native packages removed.
 
 ### Phase 5: accounts, sync, export, reminders
 
@@ -148,7 +187,7 @@ Please try these on your phone. The Phase 3 and 4 checklists still apply; they a
 
 ## Tests
 
-`npm run verify`: **55 suites, 423 tests, all passing** (including the PostgreSQL suites). Typecheck, lint and formatting are clean.
+`npm run verify`: **67 suites, 484 tests, all passing** (including the PostgreSQL suites). Typecheck, lint and formatting are clean.
 
 | Area                                   | File                                                                                                                | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,6 +210,11 @@ Please try these on your phone. The Phase 3 and 4 checklists still apply; they a
 | Account UI                             | `src/features/account/Account.test.tsx`, `format.test.ts`, `src/services/cloud/supabaseCloud.test.ts`               | Form validation, wrong password, sign in and sync; Profile card states and sign-out; Home badge; conflict dialog before any upload; sign-up with email confirmation; reset password via link and expired link; status wording; Supabase RPC arguments and error mapping                                                                                                                                                                                           |
 | **Export → restore round trip**        | `tests/data/backup.test.ts`, `src/core/export/csv.test.ts`, `src/features/profile/DataCard.test.tsx`                | Full backup restored on another device equals the original (history, records, badges, routines, custom exercises, favourites, profile, measurements, deletions); **damaged backups change nothing**; built-ins can't be overwritten; non-backups and newer versions rejected; CSV content in kg and lb, quoting, formula protection; UI export and restore with confirmation                                                                                      |
 | Reminders                              | `src/core/reminders/reminders.test.ts`, `tests/data/reminders.test.ts`, `src/features/reminders/Reminders.test.tsx` | Weekday masks and Expo weekday numbers; descriptions; next occurrence; one notification per day; edit replaces, off/delete cancel; notifications not allowed → saved and reported, picked up later without prompting; no duplicates; validation; deleted routine; UI create, list, toggle                                                                                                                                                                         |
+| **Render performance**                 | `src/features/workout/renderPerformance.test.tsx`                                                                   | Live workout with 9 set rows: 0 card or row re-renders while the clock ticks; completing a set re-renders ≤ 3 rows (measured: 1)                                                                                                                                                                                                                                                                                                                                  |
+| Error handling                         | `src/features/errors/Errors.test.tsx`                                                                               | A failing load shows the error, a toast and **Try again**, which recovers; the crash screen's Try again / Go to Home                                                                                                                                                                                                                                                                                                                                              |
+| **Accessibility**                      | `src/ui/theme/contrast.test.ts`, `src/features/a11y/ScreensA11y.test.tsx`, `src/ui/overlays/OverlayHost.test.tsx`   | Contrast of every text/background pair; role and name of every control on 12 screens; dialogs drawn in the main window                                                                                                                                                                                                                                                                                                                                            |
+| Date and time picker                   | `src/ui/overlays/DateTimeDialog.test.tsx`, `src/core/dates/dateTime.test.ts`                                        | Pick a day and time; future blocked; cancel; DST-safe combine and split                                                                                                                                                                                                                                                                                                                                                                                           |
+| Paging, keyboard, edge cases           | `src/features/body/BodyPaging.test.tsx`, `src/ui/hooks/*.test.ts`, `tests/data/edgeCases.test.ts`                   | 75 measurements paged 30/30/15; keyboard overlap maths; midnight, international text, name limits                                                                                                                                                                                                                                                                                                                                                                 |
 | Earlier phases                         | (all other suites)                                                                                                  | Units, schema, gate, repositories, plates, volume, rest timer, sessions, keypad, live workout UI, routines — all still passing                                                                                                                                                                                                                                                                                                                                    |
 
 Further verification:
@@ -180,6 +224,13 @@ Further verification:
 - **Web smoke test** (real Chromium) passed 3 out of 3 runs: Phase 2–3 flow, then History list and detail, calendar, Progress totals and charts, the "First workout" badge, and logging body weight; no console errors.
 - **Screens checked visually:** Progress, History calendar, Records & badges, history detail, week overview, Home.
 - **Feedback round:** the web smoke test also hides a Progress chart, reloads (still hidden), resets it, opens the week overview from Home and browses back a week, and selects the Custom exercise category. Passed with no console errors.
+
+### Bugs found and fixed during Phase 6
+
+1. **The whole live workout re-rendered every second** (the clock lived in the screen component), and **all set rows re-rendered when one set was ticked**. Both are now measured by a test.
+2. **The chart table view overflowed** its card with long histories (a fixed-height box that didn't scroll).
+3. **Dim caption text failed contrast** (3.4–4.1:1); it is now at least 4.9:1.
+4. Two search boxes had no screen-reader label.
 
 ### Fixed after Phase 5 (your report)
 
@@ -214,22 +265,24 @@ Further verification:
 
 1. **Not yet run on a real phone.** Charts are touch-driven; please check that scrubbing a chart and scrolling the page don't fight each other.
 2. **Live PR toasts** cover heaviest set and estimated 1RM. Rep and volume records are detected when the workout is finished (they appear in the summary).
-3. **Date and time entry for past workouts and measurements** uses a typed `YYYY-MM-DD HH:mm` prompt, not a native date picker. A picker can come in Phase 6.
-4. **Badges** use metric thresholds (100/140/180 kg); pounds users see the equivalent in the description.
-5. **Web** is still a development preview (COOP/COEP headers, one tab).
-6. Carried over: placeholder app icon; routine drafts held in memory until saved; up/down reorder instead of drag-and-drop.
-7. **Sync has not run against a real Supabase project from here** (this environment can't reach supabase.com). The SQL and the whole sync protocol are tested on real PostgreSQL 16 with a small stand-in for Supabase's `auth` schema; the Supabase client calls are tested for their arguments. Please run checklist items 2–8 and 12.
-8. **Last write wins uses each device's clock.** A phone whose clock is far behind loses conflicts (the tests show it then converges to the server copy instead of diverging).
-9. **Two workouts in progress at the same time on two devices** both stay active after sync; finish one of them.
-10. Two devices that each create a custom exercise with the same name while offline end up with two exercises of that name.
-11. **Reminders and the Progress layout are per device** (not synced): notifications are scheduled by each phone's system.
-12. Restoring a backup on a signed-in device: changes already in the account that are newer than the backup are kept.
-13. Google and Apple sign-in are not included (they need developer accounts and OAuth setup; can be added later).
+3. **Badges** use metric thresholds (100/140/180 kg); pounds users see the equivalent in the description.
+4. **Web** is still a development preview (COOP/COEP headers, one tab).
+5. Reordering exercises uses up/down arrows rather than drag-and-drop (arrows also work better with a screen reader). Routine drafts are held in memory until saved.
+6. **Keyboard handling, large text and screen readers are verified by tests and the web build only;** please check checklist items 6, 8, 28 and 29 on your phone.
+7. `expo-doctor` passes 18 of 20 checks here; the other two need Expo's servers, which this environment can't reach.
+8. **Sync has not run against a real Supabase project from here** (this environment can't reach supabase.com). The SQL and the whole sync protocol are tested on real PostgreSQL 16 with a small stand-in for Supabase's `auth` schema; the Supabase client calls are tested for their arguments. Please run checklist items 2–8 and 12.
+9. **Last write wins uses each device's clock.** A phone whose clock is far behind loses conflicts (the tests show it then converges to the server copy instead of diverging).
+10. **Two workouts in progress at the same time on two devices** both stay active after sync; finish one of them.
+11. Two devices that each create a custom exercise with the same name while offline end up with two exercises of that name.
+12. **Reminders and the Progress layout are per device** (not synced): notifications are scheduled by each phone's system.
+13. Restoring a backup on a signed-in device: changes already in the account that are newer than the backup are kept.
+14. Google and Apple sign-in are not included (they need developer accounts and OAuth setup; can be added later).
 
 ## Remaining tasks
 
-- **You:** connect a Supabase project (steps above) and run the device checklist.
-- **Phase 6:** performance on real devices, drag-to-reorder, native date pickers, accessibility pass, branding assets, full device checklist.
+- **You:** connect a Supabase project (steps above) and run the [full device checklist](#full-device-checklist).
+- **Me, after your checklist:** fix whatever it finds.
+- **Optional next steps** (beyond the six phases): an installable build via EAS (needs an Apple Developer account for iOS), Google / Apple sign-in, drag-and-drop reordering, tablet layouts.
 
 ---
 
@@ -259,4 +312,7 @@ Further verification:
 | 2026-10-31 | Data ownership: first account adopts; another account's data needs an explicit choice                           | Prevents uploading one person's training into another account                                                                                                |
 | 2026-10-31 | Backups use the cloud's row format and include deletion markers; restore replaces everything atomically         | One format to test; a restored device that syncs propagates deletions; invalid files change nothing                                                          |
 | 2026-10-31 | Reminders = weekly local notifications, device-only                                                             | Work offline and with the app closed; notifications are per device anyway                                                                                    |
+| 2026-11-01 | App dialogs drawn in the main window; native modal routes replaced by slide-up cards                            | iOS can't show root overlays above native modals; Android reports the keyboard only to the main window                                                       |
+| 2026-11-01 | Long lists paged in-screen ("Show 30 more") rather than virtualised                                             | They sit inside scrolling screens with other content; paging keeps them fast and simple                                                                      |
+| 2026-11-01 | In-app date-and-time picker instead of a native picker module                                                   | Same on iOS, Android and web; enforces "no future dates"; no extra native dependency                                                                         |
 | 2026-10-31 | Body measurements stored canonically (kg, cm, %), shown in the user's unit                                      | Lossless switching between kg/cm and lb/in                                                                                                                   |

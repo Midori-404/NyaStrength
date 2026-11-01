@@ -40,6 +40,17 @@ export type DialogRequest =
       multiline?: boolean;
       validate?: (value: string) => string | null;
       resolve: (value: string | null) => void;
+    }
+  | {
+      kind: 'datetime';
+      title: string;
+      message?: string;
+      initial: number;
+      /** Latest allowed instant (e.g. now: no future dates). */
+      max?: number;
+      weekStartsOn?: 0 | 1 | 6;
+      confirmLabel?: string;
+      resolve: (value: number | null) => void;
     };
 
 type DialogState = {
@@ -54,13 +65,13 @@ export const useDialogStore = create<DialogState>((set, get) => ({
     // Only one dialog at a time: a newer one cancels the older.
     const previous = get().current;
     if (previous?.kind === 'confirm') previous.resolve(false);
-    if (previous?.kind === 'prompt') previous.resolve(null);
+    if (previous?.kind === 'prompt' || previous?.kind === 'datetime') previous.resolve(null);
     set({ current: request });
   },
   close: () => {
     const previous = get().current;
     if (previous?.kind === 'confirm') previous.resolve(false);
-    if (previous?.kind === 'prompt') previous.resolve(null);
+    if (previous?.kind === 'prompt' || previous?.kind === 'datetime') previous.resolve(null);
     set({ current: null });
   },
 }));
@@ -72,6 +83,12 @@ export const dialogs = {
   confirm(options: Omit<Extract<DialogRequest, { kind: 'confirm' }>, 'kind' | 'resolve'>) {
     return new Promise<boolean>((resolve) =>
       useDialogStore.getState().open({ kind: 'confirm', ...options, resolve }),
+    );
+  },
+  /** A calendar plus hour and minute: resolves to the chosen instant, or null if cancelled. */
+  dateTime(options: Omit<Extract<DialogRequest, { kind: 'datetime' }>, 'kind' | 'resolve'>) {
+    return new Promise<number | null>((resolve) =>
+      useDialogStore.getState().open({ kind: 'datetime', ...options, resolve }),
     );
   },
   prompt(options: Omit<Extract<DialogRequest, { kind: 'prompt' }>, 'kind' | 'resolve'>) {

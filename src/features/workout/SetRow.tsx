@@ -96,11 +96,36 @@ function Cell({
         tone={value !== null ? 'primary' : 'tertiary'}
         style={value !== null ? styles.cellValue : undefined}
         numberOfLines={1}
+        // Cells are narrow: grow with large system text, but shrink to fit rather than clip.
+        maxFontSizeMultiplier={1.3}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
       >
         {value ?? placeholder}
       </Text>
     </Pressable>
   );
+}
+
+const shallowEqual = (a: object, b: object) => {
+  const ka = Object.keys(a) as (keyof typeof a)[];
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+};
+
+/**
+ * Props are equal when everything is identical, except `columns` and `suggestion`, which are
+ * small value objects rebuilt on every render of the card: those are compared by value. This
+ * lets completing one set re-render only the rows that actually changed.
+ */
+export function setRowPropsEqual(a: SetRowProps, b: SetRowProps): boolean {
+  for (const key of Object.keys(a) as (keyof SetRowProps)[]) {
+    if (key === 'columns' || key === 'suggestion') {
+      if (!shallowEqual(a[key], b[key])) return false;
+    } else if (a[key] !== b[key]) {
+      return false;
+    }
+  }
+  return Object.keys(a).length === Object.keys(b).length;
 }
 
 export const SetRow = memo(function SetRow(p: SetRowProps) {
@@ -219,7 +244,7 @@ export const SetRow = memo(function SetRow(p: SetRowProps) {
       </Pressable>
     </View>
   );
-});
+}, setRowPropsEqual);
 
 export function ColumnHeader({
   columns: c,

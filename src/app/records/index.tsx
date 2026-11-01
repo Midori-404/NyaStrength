@@ -11,7 +11,19 @@ import { useBadges, useRecentRecords } from '@/data/queries/history';
 import { useUnitSystem } from '@/data/queries/profile';
 import { badgeInfo } from '@/features/records/badgeMeta';
 import { RecordRow } from '@/features/records/RecordRow';
-import { Card, Chip, EmptyState, Screen, SectionHeader, Text, colors, radius, spacing } from '@/ui';
+import {
+  Card,
+  Chip,
+  EmptyState,
+  Screen,
+  SectionHeader,
+  ShowMoreButton,
+  Text,
+  colors,
+  radius,
+  spacing,
+  useShowMore,
+} from '@/ui';
 
 export default function RecordsScreen() {
   const unit = useUnitSystem();
@@ -20,6 +32,7 @@ export default function RecordsScreen() {
   const [type, setType] = useState<RecordType | null>(null);
   const earned = useMemo(() => new Map((badges.data ?? []).map((b) => [b.key, b])), [badges.data]);
   const list = (records.data ?? []).filter((r) => !type || r.recordType === type);
+  const page = useShowMore(list);
 
   return (
     <Screen title="Records & badges" back testID="records-screen">
@@ -69,17 +82,20 @@ export default function RecordsScreen() {
         ))}
       </ScrollView>
       {list.length ? (
-        <Card>
-          {list.map((r, i) => (
-            <RecordRow
-              key={r.id}
-              record={r}
-              unit={unit}
-              divider={i < list.length - 1}
-              onPress={() => router.push(`/exercises/${r.exerciseId}`)}
-            />
-          ))}
-        </Card>
+        <>
+          <Card>
+            {page.visible.map((r, i) => (
+              <RecordRow
+                key={r.id}
+                record={r}
+                unit={unit}
+                divider={i < page.visible.length - 1}
+                onPress={() => router.push(`/exercises/${r.exerciseId}`)}
+              />
+            ))}
+          </Card>
+          <ShowMoreButton {...page} onPress={page.showMore} />
+        </>
       ) : (
         <EmptyState
           icon="trophy-outline"

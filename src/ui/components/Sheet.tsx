@@ -3,6 +3,7 @@ import { Animated, BackHandler, Modal, Pressable, StyleSheet, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKeyboardInset } from '../hooks/keyboardInset';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { colors, radius, spacing } from '../theme/tokens';
 import { Text } from './Text';
 
@@ -61,10 +62,12 @@ function SheetBody({
 
 function OverlaySheet(props: Omit<SheetProps, 'visible' | 'presentation'>) {
   const { onClose } = props;
+  const reduceMotion = useReduceMotion();
   const [slide] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(slide, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-  }, [slide]);
+    if (reduceMotion) slide.setValue(1);
+    else Animated.timing(slide, { toValue: 1, duration: 180, useNativeDriver: true }).start();
+  }, [slide, reduceMotion]);
   // The Android back button closes the dialog (a native modal does this by itself).
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -92,12 +95,13 @@ function OverlaySheet(props: Omit<SheetProps, 'visible' | 'presentation'>) {
 
 /** Bottom sheet: works identically on iOS, Android and web. */
 export function Sheet({ visible, presentation = 'modal', ...props }: SheetProps) {
+  const reduceMotion = useReduceMotion();
   if (presentation === 'overlay') return visible ? <OverlaySheet {...props} /> : null;
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={props.onClose}
       statusBarTranslucent
       navigationBarTranslucent

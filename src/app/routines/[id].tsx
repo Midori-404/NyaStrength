@@ -12,6 +12,7 @@ import {
   Button,
   Chip,
   EmptyState,
+  ErrorState,
   Screen,
   SectionHeader,
   Text,
@@ -84,6 +85,16 @@ export default function RoutineBuilderScreen() {
     [draft?.exercises],
   );
 
+  if (template.isError)
+    return (
+      <Screen title="" back>
+        <ErrorState
+          title="Couldn't load this routine"
+          error={template.error}
+          onRetry={() => void template.refetch()}
+        />
+      </Screen>
+    );
   if (!isNew && template.isSuccess && !template.data) {
     return (
       <Screen title="Routine" back>

@@ -10,10 +10,13 @@ export function ErrorState({
   title,
   error,
   onRetry,
+  secondary,
 }: {
   title: string;
   error: unknown;
   onRetry?: () => void;
+  /** A second way out, e.g. "Go to Home". */
+  secondary?: { label: string; onPress: () => void };
 }) {
   return (
     <View style={styles.root} role="alert">
@@ -23,7 +26,10 @@ export function ErrorState({
       <Text variant="bodySmall" tone="secondary" align="center" selectable>
         {errorMessage(error)}
       </Text>
-      {onRetry ? <Button label="Try again" onPress={onRetry} /> : null}
+      {onRetry ? <Button label="Try again" onPress={onRetry} testID="error-retry" /> : null}
+      {secondary ? (
+        <Button label={secondary.label} variant="ghost" onPress={secondary.onPress} />
+      ) : null}
     </View>
   );
 }

@@ -6,13 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatOptions, suggestNext, type Suggestion } from '@/core/overload/overload';
 import { NOTE_CATEGORY_LABELS } from '@/core/domain/workout';
-import {
-  BLOCK_KIND_LABELS,
-  blockKind,
-  elapsedMs,
-  formatElapsed,
-  supersetLabels,
-} from '@/core/session/session';
+import { BLOCK_KIND_LABELS, blockKind, supersetLabels } from '@/core/session/session';
 import { exerciseTotals, sumTotals } from '@/core/volume/volume';
 import { formatVolume } from '@/core/units/units';
 import { useRepositories } from '@/data/RepositoryProvider';
@@ -23,10 +17,10 @@ import { ExerciseCard } from '@/features/workout/ExerciseCard';
 import { Keypad } from '@/features/workout/Keypad';
 import { RestTimerBar } from '@/features/workout/RestTimerBar';
 import { startWorkout } from '@/features/workout/startWorkout';
+import { WorkoutClock } from '@/features/workout/WorkoutClock';
 import { useWorkoutController } from '@/features/workout/useWorkoutController';
 import { useWorkoutUi } from '@/features/workout/uiStore';
 import type { SessionExerciseView } from '@/data/repositories/sessionRepository';
-import { useNow } from '@/lib/hooks/useNow';
 import {
   Button,
   EmptyState,
@@ -59,7 +53,6 @@ export default function ActiveWorkoutScreen() {
   const editing = useWorkoutUi((s) => s.editing);
   const upNextSetId = useWorkoutUi((s) => s.upNextSetId);
   const prefs = profile.data?.trainingPrefs;
-  const now = useNow(1000, Boolean(session));
 
   // Keep the screen on during the workout (user preference).
   useEffect(() => {
@@ -222,10 +215,7 @@ export default function ActiveWorkoutScreen() {
           <Text variant="title" numberOfLines={1}>
             {session.name}
           </Text>
-          <Text variant="caption" tone={paused ? 'secondary' : 'accent'} numeric testID="elapsed">
-            {paused ? 'Paused · ' : ''}
-            {formatElapsed(elapsedMs(session, now))}
-          </Text>
+          <WorkoutClock session={session} paused={paused} />
         </Pressable>
         <IconButton
           icon={paused ? 'play' : 'pause'}
@@ -374,3 +364,6 @@ const styles = StyleSheet.create({
   notes: { gap: spacing.sm },
   note: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, gap: 2 },
 });
+
+/** Crash screen for this route (see RouteErrorBoundary). */
+export { RouteErrorBoundary as ErrorBoundary } from '@/features/errors/RouteErrorBoundary';

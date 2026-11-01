@@ -62,3 +62,6 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+/** Crash screen for this route (see RouteErrorBoundary). */
+export { RouteErrorBoundary as ErrorBoundary } from '@/features/errors/RouteErrorBoundary';

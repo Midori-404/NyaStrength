@@ -35,7 +35,9 @@ export const Text = memo(function Text({
   return (
     <RNText
       {...rest}
-      maxFontSizeMultiplier={1.6}
+      // Respect large system text, within limits that keep layouts intact (callers can
+      // tighten it for dense numeric UI).
+      maxFontSizeMultiplier={rest.maxFontSizeMultiplier ?? 1.6}
       style={[
         typography[variant],
         { color: toneColor[tone] },

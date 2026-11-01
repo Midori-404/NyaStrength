@@ -25,6 +25,7 @@ export function TextField({ label, error, hint, style, multiline, ref, ...rest }
         selectionColor={colors.accent}
         aria-label={label}
         multiline={multiline}
+        maxFontSizeMultiplier={1.6}
         style={[
           styles.input,
           multiline && styles.multiline,

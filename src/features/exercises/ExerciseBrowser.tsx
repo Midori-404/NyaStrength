@@ -134,6 +134,7 @@ export function ExerciseBrowser({ mode, selected = [], onPress }: Props) {
           value={search}
           onChangeText={setSearch}
           placeholder="Search exercises"
+          aria-label="Search exercises"
           autoCorrect={false}
           autoCapitalize="none"
           clearButtonMode="while-editing"

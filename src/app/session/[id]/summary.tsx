@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useUnitSystem } from '@/data/queries/profile';
 import { useSessionSummary } from '@/data/queries/sessions';
 import { WorkoutView } from '@/features/history/WorkoutView';
-import { Button, EmptyState, Screen, Text, colors, spacing } from '@/ui';
+import { Button, EmptyState, ErrorState, Screen, Text, colors, spacing } from '@/ui';
 
 /** Shown right after finishing a workout. Past workouts open in History instead. */
 export default function SessionSummaryScreen() {
@@ -15,6 +15,16 @@ export default function SessionSummaryScreen() {
   const s = summary.data;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
+  if (summary.isError)
+    return (
+      <Screen title="" back={close}>
+        <ErrorState
+          title="Couldn't load this workout"
+          error={summary.error}
+          onRetry={() => void summary.refetch()}
+        />
+      </Screen>
+    );
   if (summary.isLoading)
     return (
       <Screen title="" back={close}>

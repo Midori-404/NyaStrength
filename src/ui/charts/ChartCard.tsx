@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Card } from '../components/Card';
 import { IconButton } from '../components/IconButton';
+import { ShowMoreButton } from '../components/ShowMoreButton';
 import { Text } from '../components/Text';
+import { useShowMore } from '../hooks/useShowMore';
 import { colors, spacing } from '../theme/tokens';
 
 export type TableRow = { label: string; value: string };
@@ -30,6 +32,9 @@ export function ChartCard({
   testID?: string;
 }) {
   const [table, setTable] = useState(false);
+  // Newest first, a page at a time (a long history has hundreds of points).
+  const newestFirst = useMemo(() => [...rows].reverse(), [rows]);
+  const page = useShowMore(newestFirst);
   return (
     <Card testID={testID}>
       <View style={styles.header}>
@@ -54,8 +59,8 @@ export function ChartCard({
           {emptyMessage}
         </Text>
       ) : table ? (
-        <View style={styles.table} role="list">
-          {[...rows].reverse().map((r, i) => (
+        <View role="list">
+          {page.visible.map((r, i) => (
             <View key={`${r.label}-${i}`} style={styles.row} role="listitem">
               <Text variant="bodySmall" tone="secondary">
                 {r.label}
@@ -65,6 +70,7 @@ export function ChartCard({
               </Text>
             </View>
           ))}
+          <ShowMoreButton {...page} onPress={page.showMore} />
         </View>
       ) : (
         children
@@ -78,7 +84,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   headline: { fontVariant: [] },
   empty: { paddingVertical: spacing.xl, textAlign: 'center' },
-  table: { maxHeight: 320 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

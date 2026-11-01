@@ -15,7 +15,9 @@ import {
   type ReminderScheduler,
   type ReminderService,
 } from '@/features/reminders/reminderService';
+import { errorMessage } from '@/lib/errors';
 import type { Cloud } from '@/services/cloud/types';
+import { toast } from '@/ui';
 import { createSyncEngine, type SyncEngine } from '@/sync/engine';
 import {
   createRestTimerStore,
@@ -65,7 +67,13 @@ export async function createAppServices(
   await initializeDatabase(gate, migrations, now());
   const bus = new ChangeBus();
   const repositories = createRepositories({ gate, now, bus });
-  const { client, dispose } = createAppQueryClient(bus, { gcTime: options.gcTime });
+  const { client, dispose } = createAppQueryClient(bus, {
+    gcTime: options.gcTime,
+    onQueryError: (error) => {
+      console.error('Loading data failed', error);
+      toast.error(new Error(`Couldn't load data: ${errorMessage(error)}`));
+    },
+  });
   const restTimer = createRestTimerStore({
     kv: repositories.kv,
     notifier: makeNotifier(repositories),

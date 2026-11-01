@@ -11,7 +11,8 @@ export const colors = {
   border: '#2A2A31',
   text: '#F4F4F5',
   textSecondary: '#A1A1AA',
-  textTertiary: '#71717A',
+  /** Dimmest text; still ≥ 4.5:1 on every background (see contrast.test.ts). */
+  textTertiary: '#8A8A94',
   accent: '#C8F04A',
   onAccent: '#0B0B0D',
   /** Accent at ~12% for completed-set rows and selected chips. */

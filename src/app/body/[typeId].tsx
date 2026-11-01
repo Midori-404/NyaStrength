@@ -1,13 +1,13 @@
+import { useMemo } from 'react';
 import { format } from 'date-fns';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { parseDecimalInput } from '@/core/units/units';
 import { useRepositories } from '@/data/RepositoryProvider';
 import { useMetricEntries, useMetricTypes } from '@/data/queries/history';
-import { useUnitSystem } from '@/data/queries/profile';
+import { useProfile, useUnitSystem } from '@/data/queries/profile';
 import { METRIC_BOUNDS } from '@/data/repositories/bodyRepository';
 import { formatMetric, fromDisplay, metricUnit, toDisplay } from '@/features/body/units';
-import { parseDateTime } from '@/features/history/parseDateTime';
 import {
   Button,
   Card,
@@ -18,17 +18,23 @@ import {
   ListRow,
   Screen,
   SectionHeader,
+  ShowMoreButton,
   dialogs,
   toast,
+  useShowMore,
 } from '@/ui';
 
 export default function MetricDetailScreen() {
   const { typeId } = useLocalSearchParams<{ typeId: string }>();
   const repos = useRepositories();
   const unit = useUnitSystem();
+  const weekStartsOn = useProfile().data?.weekStartsOn ?? 1;
   const types = useMetricTypes();
   const entries = useMetricEntries(typeId);
   const type = types.data?.find((t) => t.id === typeId);
+  const list = useMemo(() => entries.data ?? [], [entries.data]);
+  const newestFirst = useMemo(() => [...list].reverse(), [list]);
+  const page = useShowMore(newestFirst);
   if (!type) {
     return (
       <Screen title="Measurement" back>
@@ -39,7 +45,6 @@ export default function MetricDetailScreen() {
     );
   }
   const u = metricUnit(type.kind, unit);
-  const list = entries.data ?? [];
 
   const askValue = (initial?: number) =>
     dialogs.prompt({
@@ -86,14 +91,13 @@ export default function MetricDetailScreen() {
           label: 'Change date',
           icon: 'calendar-outline',
           onPress: async () => {
-            const d = await dialogs.prompt({
-              title: 'Date and time',
-              message: 'Format: YYYY-MM-DD HH:mm',
-              initialValue: format(measuredAt, 'yyyy-MM-dd HH:mm'),
-              validate: (x) =>
-                parseDateTime(x) === null ? 'Use the format 2026-10-31 07:30' : null,
+            const d = await dialogs.dateTime({
+              title: 'When was this measured?',
+              initial: measuredAt,
+              max: Date.now(),
+              weekStartsOn,
             });
-            if (d !== null) repos.body.updateEntry(id, value, parseDateTime(d)!).catch(toast.error);
+            if (d !== null) repos.body.updateEntry(id, value, d).catch(toast.error);
           },
         },
         {
@@ -159,7 +163,7 @@ export default function MetricDetailScreen() {
         <>
           <SectionHeader title="Measurements" />
           <Card padded={false}>
-            {[...list].reverse().map((e, i, all) => (
+            {page.visible.map((e, i, all) => (
               <ListRow
                 key={e.id}
                 title={formatMetric(type.kind, e.value, unit)}
@@ -169,6 +173,7 @@ export default function MetricDetailScreen() {
               />
             ))}
           </Card>
+          <ShowMoreButton {...page} onPress={page.showMore} />
         </>
       ) : null}
     </Screen>

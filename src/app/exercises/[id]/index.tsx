@@ -20,6 +20,7 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   IconButton,
   Screen,
   SectionHeader,
@@ -65,6 +66,16 @@ export default function ExerciseDetailScreen() {
   const { setFavorite, remove, unarchive } = useExerciseMutations();
   const e = exercise.data;
 
+  if (exercise.isError)
+    return (
+      <Screen title="" back>
+        <ErrorState
+          title="Couldn't load this exercise"
+          error={exercise.error}
+          onRetry={() => void exercise.refetch()}
+        />
+      </Screen>
+    );
   if (exercise.isLoading)
     return (
       <Screen title="" back>

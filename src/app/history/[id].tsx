@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -6,17 +5,18 @@ import { View } from 'react-native';
 import { NOTE_CATEGORIES } from '@/core/domain/enums';
 import { NOTE_CATEGORY_LABELS } from '@/core/domain/workout';
 import { useRepositories } from '@/data/RepositoryProvider';
-import { useUnitSystem } from '@/data/queries/profile';
+import { useProfile, useUnitSystem } from '@/data/queries/profile';
 import { useSessionSummary } from '@/data/queries/sessions';
-import { parseDateTime, parseMinutes } from '@/features/history/parseDateTime';
+import { parseMinutes } from '@/features/history/parseDateTime';
 import { WorkoutView, type WorkoutEditHandlers } from '@/features/history/WorkoutView';
-import { Button, EmptyState, IconButton, Screen, dialogs, toast } from '@/ui';
+import { Button, EmptyState, ErrorState, IconButton, Screen, dialogs, toast } from '@/ui';
 
 export default function HistoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const repos = useRepositories();
   const summary = useSessionSummary(id);
   const unit = useUnitSystem();
+  const weekStartsOn = useProfile().data?.weekStartsOn ?? 1;
   const [editing, setEditing] = useState(false);
   const s = summary.data;
 
@@ -62,6 +62,16 @@ export default function HistoryDetailScreen() {
     [repos, s, id],
   );
 
+  if (summary.isError)
+    return (
+      <Screen title="" back>
+        <ErrorState
+          title="Couldn't load this workout"
+          error={summary.error}
+          onRetry={() => void summary.refetch()}
+        />
+      </Screen>
+    );
   if (summary.isLoading)
     return (
       <Screen title="" back>
@@ -90,13 +100,14 @@ export default function HistoryDetailScreen() {
   };
 
   const changeTime = async () => {
-    const when = await dialogs.prompt({
-      title: 'Start date and time',
-      message: 'Format: YYYY-MM-DD HH:mm',
-      initialValue: format(s.startedAt, 'yyyy-MM-dd HH:mm'),
-      validate: (v) => (parseDateTime(v) === null ? 'Use the format 2026-10-31 18:30' : null),
+    const start = await dialogs.dateTime({
+      title: 'When did this workout start?',
+      initial: s.startedAt,
+      max: Date.now(),
+      weekStartsOn,
+      confirmLabel: 'Next',
     });
-    if (when === null) return;
+    if (start === null) return;
     const minutes = await dialogs.prompt({
       title: 'Duration (minutes)',
       initialValue: String(
@@ -106,7 +117,6 @@ export default function HistoryDetailScreen() {
       validate: (v) => (parseMinutes(v) === null ? 'Enter 1–1440 minutes' : null),
     });
     if (minutes === null) return;
-    const start = parseDateTime(when)!;
     repos.history
       .updateTimes(s.id, start, start + parseMinutes(minutes)! * 60_000)
       .catch(toast.error);

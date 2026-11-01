@@ -1,0 +1,22 @@
+<!-- NyaStrength mark: a cat head whose mouth is a barbell. Source for every icon size
+     (scripts/generate-icons.cjs). Colours: lime #C8F04A on near-black #0B0B0D. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <g id="mark" fill="#C8F04A" stroke="#C8F04A" stroke-linejoin="round" stroke-width="44">
+    <!-- ears -->
+    <path d="M262 470 L300 178 L478 352 Z" />
+    <path d="M762 470 L724 178 L546 352 Z" />
+    <!-- head -->
+    <ellipse cx="512" cy="590" rx="318" ry="286" stroke="none" />
+  </g>
+  <g id="face" fill="#0B0B0D">
+    <!-- eyes -->
+    <ellipse cx="404" cy="520" rx="34" ry="44" />
+    <ellipse cx="620" cy="520" rx="34" ry="44" />
+    <!-- barbell: bar, inner plates, outer plates -->
+    <rect x="268" y="662" width="488" height="30" rx="15" />
+    <rect x="318" y="598" width="44" height="158" rx="12" />
+    <rect x="662" y="598" width="44" height="158" rx="12" />
+    <rect x="276" y="622" width="34" height="110" rx="10" />
+    <rect x="714" y="622" width="34" height="110" rx="10" />
+  </g>
+</svg>
