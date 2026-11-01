@@ -26,7 +26,8 @@ export function NumberInput({
   max?: number;
   placeholder?: string;
   label: string;
-  width?: number;
+  /** Fixed width, or 'fill' to take the space its (flex) parent gives it. */
+  width?: number | 'fill';
   testID?: string;
 }) {
   const format = (v: number | null) => (v === null ? '' : formatNumber(v, decimals));
@@ -67,12 +68,13 @@ export function NumberInput({
       placeholderTextColor={colors.textTertiary}
       selectTextOnFocus
       returnKeyType="done"
-      style={[styles.input, { width }]}
+      style={[styles.input, width === 'fill' ? styles.fill : { width }]}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1, minWidth: 0 },
   input: {
     ...typography.body,
     fontVariant: ['tabular-nums'],

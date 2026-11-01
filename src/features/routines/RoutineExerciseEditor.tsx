@@ -129,20 +129,20 @@ export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({
           SET
         </Text>
         {isDuration ? (
-          <Text variant="caption" tone="tertiary" style={styles.colWide}>
+          <Text variant="caption" tone="tertiary" style={styles.colReps}>
             SECONDS
           </Text>
         ) : (
-          <Text variant="caption" tone="tertiary" style={styles.colWide}>
+          <Text variant="caption" tone="tertiary" style={styles.colReps}>
             REPS (MIN–MAX)
           </Text>
         )}
         {hasLoad ? (
-          <Text variant="caption" tone="tertiary" style={styles.colNum}>
+          <Text variant="caption" tone="tertiary" align="center" style={styles.colLoad}>
             {unit.toUpperCase()}
           </Text>
         ) : null}
-        <Text variant="caption" tone="tertiary" style={styles.colNum}>
+        <Text variant="caption" tone="tertiary" align="center" style={styles.colRir}>
           RIR
         </Text>
         <View style={styles.colIcon} />
@@ -175,7 +175,7 @@ export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({
             </Text>
           </Pressable>
           {isDuration ? (
-            <View style={styles.colWide}>
+            <View style={[styles.colReps, styles.range]}>
               <NumberInput
                 label={`Set ${i + 1} target seconds`}
                 value={set.targetDurationSeconds}
@@ -183,17 +183,17 @@ export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({
                   store().updateSet(exercise.key, set.key, { targetDurationSeconds: v })
                 }
                 max={86400}
-                width={72}
+                width="fill"
               />
             </View>
           ) : (
-            <View style={[styles.colWide, styles.range]}>
+            <View style={[styles.colReps, styles.range]}>
               <NumberInput
                 label={`Set ${i + 1} minimum reps`}
                 value={set.targetRepsMin}
                 onChange={(v) => store().updateSet(exercise.key, set.key, { targetRepsMin: v })}
                 max={1000}
-                width={44}
+                width="fill"
               />
               <Text tone="tertiary">–</Text>
               <NumberInput
@@ -201,12 +201,12 @@ export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({
                 value={set.targetRepsMax}
                 onChange={(v) => store().updateSet(exercise.key, set.key, { targetRepsMax: v })}
                 max={1000}
-                width={44}
+                width="fill"
               />
             </View>
           )}
           {hasLoad ? (
-            <View style={styles.colNum}>
+            <View style={[styles.colLoad, styles.range]}>
               <NumberInput
                 label={`Set ${i + 1} target weight in ${unit}`}
                 value={set.targetWeightKg === null ? null : fromKg(set.targetWeightKg, unit)}
@@ -217,18 +217,18 @@ export const RoutineExerciseEditor = memo(function RoutineExerciseEditor({
                 }
                 decimals={2}
                 max={unit === 'kg' ? 2000 : 4409}
-                width={60}
+                width="fill"
                 placeholder="–"
               />
             </View>
           ) : null}
-          <View style={styles.colNum}>
+          <View style={[styles.colRir, styles.range]}>
             <NumberInput
               label={`Set ${i + 1} target reps in reserve`}
               value={set.targetRir}
               onChange={(v) => store().updateSet(exercise.key, set.key, { targetRir: v })}
               max={10}
-              width={40}
+              width="fill"
               placeholder="–"
             />
           </View>
@@ -270,11 +270,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   flex: { flex: 1, gap: spacing.xs },
   rest: { alignSelf: 'flex-start', paddingVertical: spacing.xs },
+  // Header and rows share the same column sizes, so everything lines up on any screen width:
+  // fixed set-number and remove columns, the rest shared proportionally.
   tableHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   setRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
-  colSet: { width: 32, alignItems: 'center' },
-  colWide: { flex: 1 },
-  colNum: { width: 64, alignItems: 'center' },
-  colIcon: { width: 40, alignItems: 'center' },
+  colSet: { width: 24, alignItems: 'center' },
+  colReps: { flex: 2.2, minWidth: 0 },
+  colLoad: { flex: 1.4, minWidth: 0 },
+  colRir: { flex: 0.9, minWidth: 0 },
+  colIcon: { width: 36, alignItems: 'center' },
   range: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
 });

@@ -55,7 +55,7 @@ function DialogHost() {
   const finish = () => useDialogStore.setState({ current: null });
   if (!current) return null;
   return (
-    <Sheet visible onClose={close} title={current.title}>
+    <Sheet visible presentation="overlay" onClose={close} title={current.title}>
       {current.kind === 'actions' ? (
         <View>
           {current.message ? (

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../theme/tokens';
+import { useKeyboardInset, useRevealFocusedInput } from '../hooks/keyboardInset';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
@@ -34,6 +35,13 @@ export function Screen({
   footer,
   testID,
 }: ScreenProps) {
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const keyboard = useKeyboardInset(rootRef);
+  useRevealFocusedInput(keyboard.keyboardTop, (delta) =>
+    scrollRef.current?.scrollTo({ y: offset.current + delta, animated: true }),
+  );
   const compact = back ? (
     <View style={styles.compactHeader}>
       <IconButton
@@ -64,25 +72,34 @@ export function Screen({
   ) : null;
 
   return (
-    <SafeAreaView style={styles.root} edges={edges} testID={testID}>
-      {compact}
-      {scroll ? (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          contentInsetAdjustmentBehavior="automatic"
-        >
-          {header}
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[styles.content, styles.fill]}>
-          {header}
-          {children}
-        </View>
-      )}
-      {footer}
-    </SafeAreaView>
+    // The outer view keeps its size; the keyboard inset is padding inside it, so the content
+    // and footer end above the keyboard and the focused field can be scrolled into view.
+    <View ref={rootRef} style={[styles.root, { paddingBottom: keyboard.inset }]}>
+      <SafeAreaView style={styles.fill} edges={edges} testID={testID}>
+        {compact}
+        {scroll ? (
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            contentInsetAdjustmentBehavior="automatic"
+            onScroll={(e) => {
+              offset.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={32}
+          >
+            {header}
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[styles.content, styles.fill]}>
+            {header}
+            {children}
+          </View>
+        )}
+        {footer}
+      </SafeAreaView>
+    </View>
   );
 }
 
