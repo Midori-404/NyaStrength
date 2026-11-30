@@ -59,6 +59,39 @@ Accounts are optional; the app works fully without them. To turn on backup and s
 
 Supabase occasionally renames dashboard menus; if a name above differs, the same setting is under Authentication or Project Settings.
 
+### Android APK on GitHub
+
+The workflow `.github/workflows/android-apk.yml` compiles a signed APK on GitHub's own servers (no Expo account, nothing to install) and can publish it as a GitHub Release. A build takes about 20–30 minutes.
+
+**One-time setup: four repository secrets.** On GitHub: the repository → **Settings → Secrets and variables → Actions → New repository secret**. Add each name and value from the `github-secrets.txt` sheet that came with your signing key:
+
+| Secret                      | What it is                                     |
+| --------------------------- | ---------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`   | the signing key file, as one long line of text |
+| `ANDROID_KEYSTORE_PASSWORD` | its password                                   |
+| `ANDROID_KEY_ALIAS`         | `nyastrength`                                  |
+| `ANDROID_KEY_PASSWORD`      | the same password                              |
+
+Optional, so the APK has accounts and sync: `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the values from your `.env`). Without them the APK works fully offline.
+
+**Keep the key safe.** Every update must be signed with the same key, or Android refuses to install it over the previous version (people would have to uninstall and lose their on-device data). Store `nyastrength-upload.keystore` and the sheet in a password manager; GitHub never shows secret values again.
+
+**Build and publish:**
+
+- **Test build:** the repository → **Actions → Android APK → Run workflow**. The APK appears at the bottom of the run's page under **Artifacts** (a zip containing the APK).
+- **Release:** the same, with **Publish the APK as a GitHub Release** ticked, or push a version tag:
+  ```bash
+  git tag v1.0.0
+  ```
+  ```bash
+  git push origin v1.0.0
+  ```
+  The APK is attached to a new release on the repository's **Releases** page.
+
+**Installing:** open the release on the Android phone, download `NyaStrength-….apk`, open it, and allow your browser to install apps when asked. Google Play Protect may warn about an app from outside the Play Store; choose to install anyway. Each new build gets a higher build number, so it installs over the previous one and keeps the data.
+
+**Who can download:** the repository is private, so its Releases are visible only to people with access to the repository. To share the APK with anyone, make the repository public (Settings → General → Danger Zone) or put the APK file somewhere public.
+
 ### Installable builds (Android and iOS)
 
 Builds are compiled in Expo's cloud with **EAS Build** (configuration in `eas.json`); nothing needs installing besides Node. You need a free Expo account (expo.dev/signup). **iOS additionally needs an Apple Developer Program membership ($99/year)**: Apple allows no other way to install an app on iPhones.

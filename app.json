@@ -58,7 +58,8 @@
         {
           "color": "#C8F04A"
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning.cjs"
     ],
     "scheme": "nyastrength",
     "backgroundColor": "#0B0B0D",
