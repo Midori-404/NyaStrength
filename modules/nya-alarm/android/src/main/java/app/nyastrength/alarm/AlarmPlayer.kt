@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -22,8 +23,8 @@ import kotlin.math.ceil
  * heard in silent / vibrate mode, and follows the alarm volume, not the media volume), loops
  * until stopped, and the phone vibrates in a strong repeating pattern tagged as an alarm.
  *
- * Process-wide and main-thread only: the module (and later the alarm service) call it from
- * the main looper, and the auto-stop runs there too.
+ * Process-wide and main-thread only: the module and the alarm service call it from the main
+ * looper, and the auto-stop runs there too.
  */
 object AlarmPlayer {
   private const val TAG = "NyaAlarm"
@@ -54,7 +55,9 @@ object AlarmPlayer {
     toneUri: String?,
     vibrate: Boolean,
     volumePercent: Int?,
-    timeoutSeconds: Int
+    timeoutSeconds: Int,
+    /** Called (on the main thread) when ringing stops because the timeout passed. */
+    onTimeout: (() -> Unit)? = null
   ) {
     val app = context.applicationContext
     stop(app) // restart cleanly if already ringing
@@ -69,7 +72,10 @@ object AlarmPlayer {
       stop(app)
       return
     }
-    val stopLater = Runnable { stop(app) }
+    val stopLater = Runnable {
+      stop(app)
+      onTimeout?.invoke()
+    }
     autoStop = stopLater
     main.postDelayed(stopLater, timeoutSeconds.coerceIn(5, 1800) * 1000L)
   }
@@ -135,6 +141,8 @@ object AlarmPlayer {
       val mp = MediaPlayer()
       try {
         mp.setAudioAttributes(alarmAttributes)
+        // Keeps the CPU awake while the alarm plays with the screen off.
+        mp.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         mp.setDataSource(context, uri)
         mp.isLooping = true
         mp.prepare()
