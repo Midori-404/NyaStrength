@@ -23,8 +23,14 @@ export default function ProfileScreen() {
           title="Workout reminders"
           subtitle="A notification on your training days"
           onPress={() => router.push('/reminders')}
-          divider={false}
           testID="profile-reminders"
+        />
+        <ListRow
+          title="Alarm sound & vibration"
+          subtitle="Loud, persistent alerts like an alarm clock"
+          onPress={() => router.push('/alarm')}
+          divider={false}
+          testID="profile-alarm"
         />
       </Card>
       <SectionHeader title="Body & records" />

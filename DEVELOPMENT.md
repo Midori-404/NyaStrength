@@ -2,7 +2,14 @@
 
 ## Current phase
 
-**Phase 6 (polish and testing) is complete — all six planned phases are built.** What remains is your run of the [full device checklist](#full-device-checklist) on a real phone; anything it finds I'll fix. Accounts and sync need a Supabase project ([setup](#supabase-setup-accounts-and-sync)); without one the app works fully offline.
+**Alarm sound and vibration: Phase A of 4 is complete** (Android: test alarm on the alarm stream, strong vibration, Stop). It needs the Android APK from GitHub (Expo Go can't load the native part); please run [checklist section H](#full-device-checklist) and approve before Phase B. The six original phases are all built.
+
+| Alarm phase                                                                        | Status                         |
+| ---------------------------------------------------------------------------------- | ------------------------------ |
+| A Android foundation: native module, test alarm, vibration, Stop                   | ✅ Complete, awaiting approval |
+| B Android scheduling, lock-screen alarm with Stop/Snooze, rest timer in alarm mode | Not started                    |
+| C Tone picker, vibration strength, snooze length, reminders in alarm mode          | Not started                    |
+| D iOS (AlarmKit on iOS 26+, notification fallback)                                 | Not started                    |
 
 | Phase                    | Status                                      |
 | ------------------------ | ------------------------------------------- |
@@ -200,9 +207,28 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 30. Turn on **Reduce motion**: dialogs appear without sliding.
 31. A long workout (10+ exercises): ticking sets and the running clock feel instant; scrolling is smooth.
 
+**H. Alarm sound and vibration (alarm Phase A — Android APK from GitHub, not Expo Go)**
+
+32. Profile → **Alarm sound & vibration**: it shows your phone's alarm tone name, the current alarm volume ("7 of 15") and the vibration description.
+33. Put the phone on **silent / vibrate**, then tap **Test alarm**: the alarm tone plays at alarm volume and repeats; the phone vibrates in strong one-second pulses.
+34. Tap **Stop**: sound and vibration stop at once; the phone's alarm volume is back where it was.
+35. Volume **100%** with the phone's alarm volume turned low: the test plays loud; after Stop the alarm volume is low again. **Phone** leaves the volume alone.
+36. Turn **Vibrate** off: the test only plays sound. On a tablet without a vibrator the screen says so.
+37. Leave a test running: it stops by itself after 30 seconds. Leaving the screen also stops it.
+38. In Expo Go (or on iOS) the screen explains that alarm sounds need the NyaStrength Android app, and nothing crashes.
+
 ---
 
 ## Completed features
+
+### Alarm sound and vibration — Phase A (Android foundation)
+
+- **A small native Android module** (`modules/nya-alarm`, Kotlin) plays sound the way the clock app does: on the **alarm audio stream** (so it rings in silent and vibrate mode, and Do Not Disturb lets it through when the phone's DND allows alarms), looping until stopped, with the phone's **default alarm tone** (falling back to the ringtone, then the notification sound).
+- **Vibration** repeats one-second pulses at **maximum strength** (amplitude 255 on phones that support it), marked as alarm vibration so the system doesn't mute it.
+- **Volume**: "Phone" uses your alarm volume; 50/75/100% raise it for the alarm and put it back afterwards.
+- **Profile → Alarm sound & vibration** shows the tone, the alarm volume and vibration support, has **Test alarm** / **Stop**, the Vibrate switch and the volume choice. A test stops by itself after 30 s, and when you leave the screen.
+- Expo Go, iOS and web don't have the native part: the screen says so, and nothing else changes. The existing notifications are untouched; the alarm becomes an **opt-in per alert** in Phase B.
+- **Android build check**: a new GitHub workflow compiles the native code on every push that changes it and reports compiler errors on the commit.
 
 ### Per-workout weight units (your request)
 
@@ -377,6 +403,8 @@ Further verification:
 12. **Reminders and the Progress layout are per device** (not synced): notifications are scheduled by each phone's system.
 13. Restoring a backup on a signed-in device: changes already in the account that are newer than the backup are kept.
 14. Google and Apple sign-in are not included (they need developer accounts and OAuth setup; can be added later).
+15. **Alarm Phase A rings only while the app is open** (the Test button). Ringing at a set time with the phone locked, the lock-screen Stop/Snooze screen and waking the screen are Phase B. On Android 14+ Google limits full-screen alarms to alarm/calling apps, so the phone may need you to allow it (Phase B will guide you). Some phone makers (Xiaomi, Huawei, Oppo…) stop apps in the background unless battery optimisation is turned off.
+16. **iOS can't play a looping alarm sound in silent mode from an ordinary app.** Phase D uses Apple's AlarmKit (iOS 26+); older iOS versions keep the normal notification sound.
 
 ## Remaining tasks
 

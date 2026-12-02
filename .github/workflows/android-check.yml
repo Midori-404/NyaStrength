@@ -1,0 +1,79 @@
+# Compiles the Android app whenever native code or native configuration changes, and reports
+# compiler errors as annotations on the commit. No signing key or secrets needed.
+name: Android build check
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'modules/**'
+      - 'plugins/**'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Compile the native alarm module
+        working-directory: android
+        run: |
+          set -o pipefail
+          ./gradlew :nya-alarm:compileDebugKotlin --no-daemon 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      - name: Build the app (debug, arm64)
+        working-directory: android
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      - name: Report compiler errors
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/gradle.log"
+          [ -f "$log" ] || exit 0
+          # Kotlin (e: ...), Java/AAPT (error:) and Gradle's "What went wrong" block.
+          awk '
+            /^e: / || /: error:/ || /^ERROR:/ { print; next }
+            /What went wrong:/ { block = 1; next }
+            block && /^\* Try:/ { block = 0 }
+            block && NF { print }
+          ' "$log" | sed "s#file://$GITHUB_WORKSPACE/##; s#$GITHUB_WORKSPACE/##" | head -60 > "$RUNNER_TEMP/errors.txt"
+          # At most 10 error annotations per step: pack the lines 6 per annotation.
+          split -l 6 "$RUNNER_TEMP/errors.txt" "$RUNNER_TEMP/chunk-"
+          for chunk in "$RUNNER_TEMP"/chunk-*; do
+            [ -f "$chunk" ] || continue
+            msg=$(sed 's/%/%25/g' "$chunk" | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Android build::${msg}"
+          done

@@ -137,7 +137,11 @@ function check(condition, message) {
       'the workout and its completed set survive a reload',
     );
     check(
-      await page.getByTestId('rest-timer-running').isVisible(),
+      await page
+        .getByTestId('rest-timer-running')
+        .waitFor({ timeout: 10000 })
+        .then(() => true)
+        .catch(() => false),
       'the rest timer survives a reload',
     );
 

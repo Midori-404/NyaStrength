@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Strong, repeating alarm vibration. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Raising the alarm volume while ringing, restored afterwards. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+</manifest>
