@@ -2,14 +2,14 @@
 
 ## Current phase
 
-**Alarm sound and vibration: Phase C of 4 is complete** (Android: choose the alarm tone, vibration strength, how long it rings and the snooze lengths; workout reminders can ring as alarms too). It needs the Android APK from GitHub; please run [checklist sections H, I and J](#full-device-checklist) and approve before Phase D (iPhone). The six original phases are all built.
+**Alarm sound and vibration: Phase C of 4 is complete** (Android: choose the alarm tone, vibration strength, how long it rings and the snooze lengths; workout reminders can ring as alarms too). It needs the Android APK from GitHub; please run [checklist sections H, I and J](#full-device-checklist). Phase D (iPhone) is paused by your choice until you have an Apple Developer account; iPhones keep the existing notifications. The six original phases are all built.
 
-| Alarm phase                                                                        | Status                         |
-| ---------------------------------------------------------------------------------- | ------------------------------ |
-| A Android foundation: native module, test alarm, vibration, Stop                   | ✅ Complete                    |
-| B Android scheduling, lock-screen alarm with Stop/Snooze, rest timer in alarm mode | ✅ Complete                    |
-| C Tone picker, vibration strength, snooze length, reminders in alarm mode          | ✅ Complete, awaiting approval |
-| D iOS (AlarmKit on iOS 26+, notification fallback)                                 | Not started                    |
+| Alarm phase                                                                        | Status                          |
+| ---------------------------------------------------------------------------------- | ------------------------------- |
+| A Android foundation: native module, test alarm, vibration, Stop                   | ✅ Complete                     |
+| B Android scheduling, lock-screen alarm with Stop/Snooze, rest timer in alarm mode | ✅ Complete                     |
+| C Tone picker, vibration strength, snooze length, reminders in alarm mode          | ✅ Complete, awaiting your test |
+| D iOS (AlarmKit on iOS 26+, notification fallback)                                 | Paused (your choice)            |
 
 | Phase                    | Status                                      |
 | ------------------------ | ------------------------------------------- |
