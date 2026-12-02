@@ -107,7 +107,9 @@ jobs:
             exit 1
           fi
           version=$(node -p "require('./app.json').expo.version")
-          name="NyaStrength-${version}-build${GITHUB_RUN_NUMBER}.apk"
+          # The build number (which Android uses to tell updates apart) is inside the APK, not in
+          # its name.
+          name="NyaStrength-${version}.apk"
           cp "$apk" "$name"
           echo "file=$name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -126,6 +128,10 @@ jobs:
           FILE: ${{ steps.apk.outputs.file }}
           VERSION: ${{ steps.apk.outputs.version }}
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then tag="$GITHUB_REF_NAME"; else tag="v${VERSION}-build${GITHUB_RUN_NUMBER}"; fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then tag="$GITHUB_REF_NAME"; else tag="v${VERSION}"; fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::A release named $tag already exists. Change \"version\" in app.json (for example to the next number) and run this again. The APK is still attached to this run under Artifacts."
+            exit 1
+          fi
           notes="Install on Android: open this page on your phone, download **$FILE**, open it and allow installing from your browser if asked. It installs over an earlier NyaStrength APK and keeps your data."
           gh release create "$tag" "$FILE" --target "$GITHUB_SHA" --title "NyaStrength $tag" --notes "$notes" --generate-notes
