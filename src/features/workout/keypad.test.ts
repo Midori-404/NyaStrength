@@ -1,10 +1,13 @@
 import { toKg } from '@/core/units/units';
 import {
   applyKey,
+  conversionHint,
   fieldSpec,
   nextField,
   parseBuffer,
+  sameAsStored,
   stepBuffer,
+  switchEntryUnit,
   toBuffer,
   toPatch,
   type Key,
@@ -76,5 +79,49 @@ describe('keypad', () => {
   it('moves to the next visible field', () => {
     expect(nextField('weight', ['weight', 'reps', 'rir'])).toBe('reps');
     expect(nextField('rir', ['weight', 'reps', 'rir'])).toBeNull();
+  });
+});
+
+describe('entering a weight in the other unit', () => {
+  it('converts an untouched value and keeps typed digits', () => {
+    expect(switchEntryUnit('100', true, 'kg', 'lb')).toBe('220.46');
+    expect(switchEntryUnit('225', true, 'lb', 'kg')).toBe('102.06');
+    // Already typed: the number stays, now meaning the other unit.
+    expect(switchEntryUnit('225', false, 'kg', 'lb')).toBe('225');
+    expect(switchEntryUnit('', true, 'kg', 'lb')).toBe('');
+    expect(switchEntryUnit('100', true, 'kg', 'kg')).toBe('100');
+  });
+
+  it('shows what the entry means in the workout unit', () => {
+    expect(conversionHint('225', 'lb', 'kg')).toBe('= 102.06 kg');
+    expect(conversionHint('100', 'kg', 'lb')).toBe('= 220.46 lb');
+    expect(conversionHint('100', 'kg', 'kg')).toBeNull();
+    expect(conversionHint('', 'lb', 'kg')).toBeNull();
+  });
+
+  it('225 lb is stored exactly and reads back as 225 lb', () => {
+    const patch = toPatch('weight', 225, 'lb');
+    expect(patch).toEqual({ weightKg: 102.05828325 });
+    const stored = {
+      weightKg: toKg(225, 'lb'),
+      reps: null,
+      rir: null,
+      rpe: null,
+      durationSeconds: null,
+    };
+    expect(toBuffer('weight', stored, 'lb')).toBe('225');
+    expect(toBuffer('weight', stored, 'kg')).toBe('102.06');
+  });
+
+  it('an unchanged value is not rewritten (no rounding drift)', () => {
+    const storedKg = 102.05828325; // entered as 225 lb
+    // Opened and closed in a kg workout: the keypad shows 102.06.
+    expect(sameAsStored(102.06, storedKg, 2)).toBe(true);
+    // Switched to lb and back without typing.
+    const lb = switchEntryUnit('102.06', true, 'kg', 'lb');
+    expect(sameAsStored(Number(lb), 225, 2)).toBe(true);
+    expect(sameAsStored(102.5, storedKg, 2)).toBe(false);
+    expect(sameAsStored(null, null, 2)).toBe(true);
+    expect(sameAsStored(null, 5, 0)).toBe(false);
   });
 });

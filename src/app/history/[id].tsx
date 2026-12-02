@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { NOTE_CATEGORIES } from '@/core/domain/enums';
 import { NOTE_CATEGORY_LABELS } from '@/core/domain/workout';
 import { useRepositories } from '@/data/RepositoryProvider';
-import { useProfile, useUnitSystem } from '@/data/queries/profile';
+import { useProfile } from '@/data/queries/profile';
 import { useSessionSummary } from '@/data/queries/sessions';
 import { parseMinutes } from '@/features/history/parseDateTime';
 import { WorkoutView, type WorkoutEditHandlers } from '@/features/history/WorkoutView';
@@ -15,7 +15,6 @@ export default function HistoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const repos = useRepositories();
   const summary = useSessionSummary(id);
-  const unit = useUnitSystem();
   const weekStartsOn = useProfile().data?.weekStartsOn ?? 1;
   const [editing, setEditing] = useState(false);
   const s = summary.data;
@@ -162,6 +161,12 @@ export default function HistoryDetailScreen() {
       actions: [
         { label: 'Rename', icon: 'create-outline', onPress: () => void rename() },
         {
+          label: s.unit === 'kg' ? 'Show weights in pounds' : 'Show weights in kilograms',
+          icon: 'swap-horizontal',
+          onPress: () =>
+            void repos.sessions.setUnit(s.id, s.unit === 'kg' ? 'lb' : 'kg').catch(toast.error),
+        },
+        {
           label: 'Change date and time',
           icon: 'calendar-outline',
           onPress: () => void changeTime(),
@@ -197,7 +202,7 @@ export default function HistoryDetailScreen() {
         </View>
       }
     >
-      <WorkoutView summary={s} unit={unit} editing={editing} edit={edit} />
+      <WorkoutView summary={s} unit={s.unit} editing={editing} edit={edit} />
     </Screen>
   );
 }

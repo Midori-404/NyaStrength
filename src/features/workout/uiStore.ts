@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand';
 
+import type { WeightUnit } from '@/core/units/units';
 import type { SetField } from './keypad';
 
 export type EditingCell = {
@@ -13,6 +14,8 @@ export type EditingCell = {
   buffer: string;
   /** First key press replaces the value. */
   fresh: boolean;
+  /** Unit this entry is typed in (weights); starts as the workout's unit. */
+  unit: WeightUnit;
 };
 
 /** Best weight / e1RM already celebrated per session-exercise (avoids repeat PR toasts). */

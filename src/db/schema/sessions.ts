@@ -5,9 +5,11 @@ import {
   NOTE_CATEGORIES,
   SESSION_STATUSES,
   SET_TYPES,
+  UNIT_SYSTEMS,
   type NoteCategory,
   type SessionStatus,
   type SetType,
+  type UnitSystem,
 } from '@/core/domain/enums';
 import { id, syncColumns } from './columns';
 import { exercises } from './exercises';
@@ -31,6 +33,12 @@ export const workoutSessions = sqliteTable(
     pausedAt: integer('paused_at'),
     totalPausedMs: integer('total_paused_ms').notNull().default(0),
     bodyweightKg: real('bodyweight_kg'),
+    /**
+     * Weight unit this workout was logged in (gyms differ: kg or lb plates). Weights are
+     * always stored in kg; this only decides how they are shown and entered. Null for
+     * workouts from before this existed: they use the profile's unit.
+     */
+    unit: text('unit').$type<UnitSystem>(),
     totalVolumeKg: real('total_volume_kg').notNull().default(0),
     totalSets: integer('total_sets').notNull().default(0),
     totalReps: integer('total_reps').notNull().default(0),
@@ -41,6 +49,7 @@ export const workoutSessions = sqliteTable(
     index('workout_sessions_status_idx').on(t.status),
     index('workout_sessions_template_idx').on(t.templateId),
     check('workout_sessions_status', inList(t.status, SESSION_STATUSES)),
+    check('workout_sessions_unit', sql`${t.unit} IS NULL OR ${inList(t.unit, UNIT_SYSTEMS)}`),
     check('workout_sessions_ended', sql`${t.endedAt} IS NULL OR ${t.endedAt} >= ${t.startedAt}`),
     check(
       'workout_sessions_completed_has_end',

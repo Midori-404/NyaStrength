@@ -19,7 +19,7 @@ export function UnitsSetting() {
   return (
     <Card>
       <View style={styles.body}>
-        <Text variant="label">Weight unit</Text>
+        <Text variant="label">Default weight unit</Text>
         <SegmentedControl
           testID="units-control"
           accessibilityLabel="Weight unit"
@@ -29,8 +29,10 @@ export function UnitsSetting() {
           onChange={(unitSystem) => update.mutate({ unitSystem })}
         />
         <Text variant="caption" tone="tertiary">
-          All weights are stored precisely and shown in your chosen unit. Lengths follow the same
-          system (cm or in).
+          New workouts start in this unit. Gym uses the other? Tap the unit at the top of a workout
+          to switch that workout, or the kg | lb switch on the keypad for a single weight. Weights
+          are stored precisely, so nothing is lost when converting. Totals, charts and body
+          measurements use this unit (lengths in cm or in).
         </Text>
         {update.error ? (
           <Text variant="caption" tone="danger" role="alert">

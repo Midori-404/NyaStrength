@@ -416,7 +416,7 @@ describe('numeric precision', () => {
 describe('fresh database', () => {
   it('can be created from nothing by the same path the app uses', async () => {
     const { db, gate } = createRawTestDb();
-    expect(await runMigrations(gate, bundle)).toEqual(['0000_init']);
+    expect(await runMigrations(gate, bundle)).toEqual(bundle.journal.entries.map((e) => e.tag));
     expect(await exerciseCount(db)).toBe(0);
     expect(await seedDatabase(gate, TEST_NOW)).toBe(true);
     expect(await exerciseCount(db)).toBe(getBuiltinExercises().length);

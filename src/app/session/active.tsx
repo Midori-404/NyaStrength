@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
@@ -15,6 +16,7 @@ import { useActiveSession } from '@/data/queries/sessions';
 import { useServices } from '@/features/boot/ServicesProvider';
 import { ExerciseCard } from '@/features/workout/ExerciseCard';
 import { Keypad } from '@/features/workout/Keypad';
+import { conversionHint } from '@/features/workout/keypad';
 import { RestTimerBar } from '@/features/workout/RestTimerBar';
 import { startWorkout } from '@/features/workout/startWorkout';
 import { WorkoutClock } from '@/features/workout/WorkoutClock';
@@ -217,6 +219,19 @@ export default function ActiveWorkoutScreen() {
           </Text>
           <WorkoutClock session={session} paused={paused} />
         </Pressable>
+        <Pressable
+          role="button"
+          aria-label={`Weights in ${unit === 'kg' ? 'kilograms' : 'pounds'}. Switch this workout to ${unit === 'kg' ? 'pounds' : 'kilograms'}`}
+          onPress={() => void c.setWorkoutUnit(unit === 'kg' ? 'lb' : 'kg')}
+          hitSlop={6}
+          style={({ pressed }) => [styles.unitButton, pressed && styles.unitButtonPressed]}
+          testID="workout-unit"
+        >
+          <Text variant="label" numeric>
+            {unit}
+          </Text>
+          <Ionicons name="swap-horizontal" size={14} color={colors.textSecondary} />
+        </Pressable>
         <IconButton
           icon={paused ? 'play' : 'pause'}
           accessibilityLabel={paused ? 'Resume workout' : 'Pause workout'}
@@ -322,7 +337,7 @@ export default function ActiveWorkoutScreen() {
 
       {editing && editingSpec ? (
         <Keypad
-          title={`${FIELD_TITLES[editing.field]}${editing.field === 'weight' ? ` (${unit})` : ''}`}
+          title={`${FIELD_TITLES[editing.field]}${editing.field === 'weight' ? ` (${editing.unit})` : ''}`}
           value={editing.buffer}
           placeholder="–"
           allowDecimal={editingSpec.decimals > 0}
@@ -331,6 +346,15 @@ export default function ActiveWorkoutScreen() {
           onStep={c.step}
           onNext={c.next}
           onDone={c.done}
+          unitSwitch={
+            editing.field === 'weight'
+              ? {
+                  unit: editing.unit,
+                  onChange: c.setEntryUnit,
+                  hint: conversionHint(editing.buffer, editing.unit, unit),
+                }
+              : undefined
+          }
           onPlates={
             editing.field === 'weight' && editingExercise?.equipment === 'barbell'
               ? c.openPlates
@@ -344,6 +368,16 @@ export default function ActiveWorkoutScreen() {
 }
 
 const styles = StyleSheet.create({
+  unitButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface2,
+  },
+  unitButtonPressed: { opacity: 0.7 },
   root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   headerRow: {

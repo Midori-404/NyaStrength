@@ -33,6 +33,8 @@ import {
   toPatch,
   type Key,
   type SetField,
+  sameAsStored,
+  switchEntryUnit,
 } from './keypad';
 import { columnsFor, visibleFields } from './SetRow';
 import { useWorkoutUi, type EditingCell } from './uiStore';
@@ -53,7 +55,8 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
   const repos = useRepositories();
   const actions = useSessionActions();
   const { restTimer } = useServices();
-  const unit: WeightUnit = profile?.unitSystem ?? 'kg';
+  // The workout's own unit (gyms differ); the profile's for workouts without one.
+  const unit: WeightUnit = session?.unit ?? profile?.unitSystem ?? 'kg';
   const prefs = profile?.trainingPrefs;
   const defaultRest = profile?.defaultRestSeconds ?? 120;
 
@@ -66,20 +69,20 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
   });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const weightStep = useCallback(
-    (exercise: SessionExerciseView) => {
-      if (exercise.incrementKg) return Number(formatNumber(fromKg(exercise.incrementKg, unit), 2));
-      return (
-        profileRef.current?.equipment.increments[exercise.equipment] ??
-        defaultIncrement(unit, exercise.equipment)
-      );
-    },
-    [unit],
-  );
+  /** −/+ step for an exercise's weight, in `u` (the unit being entered). */
+  const weightStep = useCallback((exercise: SessionExerciseView, u: WeightUnit) => {
+    if (exercise.incrementKg) return Number(formatNumber(fromKg(exercise.incrementKg, u), 2));
+    // Custom increments are set in the profile's unit; another unit uses its usual step.
+    const custom =
+      u === (profileRef.current?.unitSystem ?? 'kg')
+        ? profileRef.current?.equipment.increments[exercise.equipment]
+        : undefined;
+    return custom ?? defaultIncrement(u, exercise.equipment);
+  }, []);
 
   const specFor = useCallback(
-    (exercise: SessionExerciseView, field: SetField) =>
-      fieldSpec(field, unit, weightStep(exercise)),
+    (exercise: SessionExerciseView, field: SetField, u: WeightUnit = unit) =>
+      fieldSpec(field, u, weightStep(exercise, u)),
     [unit, weightStep],
   );
 
@@ -96,24 +99,21 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
       if (!cell) return;
       const found = findSet(sessionRef.current, cell.setId);
       if (!found) return;
-      const spec = specFor(found.exercise, cell.field);
+      const spec = specFor(found.exercise, cell.field, cell.unit);
       const value = cell.buffer === '' ? null : parseBuffer(cell.buffer, spec);
       if (cell.buffer !== '' && value === null) {
         toast.show('That value is out of range', { tone: 'error' });
         return;
       }
-      const current = displayValue(cell.field, found.set, unit);
-      const same =
-        value === current ||
-        (value !== null && current !== null && formatNumber(value, 3) === formatNumber(current, 3));
-      if (same) return;
+      const current = displayValue(cell.field, found.set, cell.unit);
+      if (sameAsStored(value, current, spec.decimals)) return;
       try {
-        await actions.updateSet(cell.setId, toPatch(cell.field, value, unit));
+        await actions.updateSet(cell.setId, toPatch(cell.field, value, cell.unit));
       } catch (error) {
         toast.error(error);
       }
     },
-    [actions, specFor, unit],
+    [actions, specFor],
   );
 
   /** Flushes the cell being edited (keeps the keypad open). */
@@ -154,6 +154,7 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
         field,
         buffer: toBuffer(field, found.set, unit),
         fresh: true,
+        unit,
       });
       await commitCell(previous);
     },
@@ -169,7 +170,7 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
         editing.buffer,
         key,
         editing.fresh,
-        specFor(found.exercise, editing.field),
+        specFor(found.exercise, editing.field, editing.unit),
       );
       useWorkoutUi.getState().setBuffer(next);
       scheduleCommit();
@@ -183,17 +184,17 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
       const found = editing && findSet(sessionRef.current, editing.setId);
       if (!editing || !found) return;
       const suggestion = suggestedValues(found.index, found.exercise.previous, found.set);
-      const fallback = displayValue(editing.field, { ...found.set, ...suggestion }, unit);
+      const fallback = displayValue(editing.field, { ...found.set, ...suggestion }, editing.unit);
       const next = stepBuffer(
         editing.buffer,
         direction,
-        specFor(found.exercise, editing.field),
+        specFor(found.exercise, editing.field, editing.unit),
         fallback,
       );
       useWorkoutUi.getState().setBuffer(next);
       scheduleCommit();
     },
-    [scheduleCommit, specFor, unit],
+    [scheduleCommit, specFor],
   );
 
   const fieldsOf = useCallback(
@@ -556,15 +557,50 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
   const openPlates = useCallback(() => {
     const editing = useWorkoutUi.getState().editing;
     const value = editing ? Number(editing.buffer) : NaN;
+    const u = editing?.unit ?? unit;
     router.push({
       pathname: '/tools/plates',
-      params: Number.isFinite(value) && value > 0 ? { target: String(value), unit } : { unit },
+      params:
+        Number.isFinite(value) && value > 0 ? { target: String(value), unit: u } : { unit: u },
     });
   }, [unit]);
+
+  /** The keypad's kg | lb switch: enter this one weight in the other unit. */
+  const setEntryUnit = useCallback(
+    (to: WeightUnit) => {
+      const editing = useWorkoutUi.getState().editing;
+      if (!editing || editing.field !== 'weight' || editing.unit === to) return;
+      const buffer = switchEntryUnit(editing.buffer, editing.fresh, editing.unit, to);
+      useWorkoutUi.getState().setEditing({ ...editing, buffer, unit: to });
+      // Typed digits now mean a different weight: save them. A converted value is unchanged.
+      if (!editing.fresh) scheduleCommit();
+    },
+    [scheduleCommit],
+  );
+
+  /** Shows (and enters) this whole workout's weights in another unit. Stored kg don't change. */
+  const setWorkoutUnit = useCallback(
+    async (to: WeightUnit) => {
+      const s = sessionRef.current;
+      if (!s || s.unit === to) return;
+      await closeEditing();
+      try {
+        await repos.sessions.setUnit(s.id, to);
+        toast.show(
+          to === 'kg' ? 'This workout is now in kilograms' : 'This workout is now in pounds',
+        );
+      } catch (error) {
+        toast.error(error);
+      }
+    },
+    [closeEditing, repos],
+  );
 
   return useMemo(
     () => ({
       unit,
+      setEntryUnit,
+      setWorkoutUnit,
       specFor,
       fieldsOf,
       focusCell,
@@ -586,6 +622,8 @@ export function useWorkoutController(session: SessionView | null, profile: Profi
     }),
     [
       applySuggestion,
+      setEntryUnit,
+      setWorkoutUnit,
       unit,
       specFor,
       fieldsOf,

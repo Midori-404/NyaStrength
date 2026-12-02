@@ -8,6 +8,7 @@ import type {
   NoteCategory,
   RecordType,
   SessionStatus,
+  UnitSystem,
   SetType,
 } from '@/core/domain/enums';
 import {
@@ -32,8 +33,9 @@ import {
   workoutTemplateExercises,
   workoutTemplateSets,
   workoutTemplates,
+  profile,
 } from '@/db/schema';
-import { BODY_WEIGHT_TYPE_ID } from '@/db/seed/builtins';
+import { BODY_WEIGHT_TYPE_ID, PROFILE_ID } from '@/db/seed/builtins';
 import type { Queryable } from '@/db/types';
 import { NotFoundError, ValidationError, fromZodIssues } from '@/lib/errors';
 import { newId } from '@/lib/ids';
@@ -101,6 +103,8 @@ export type SessionView = {
   pausedAt: number | null;
   totalPausedMs: number;
   bodyweightKg: number | null;
+  /** Unit this workout shows and enters weights in (stored values are always kg). */
+  unit: UnitSystem;
   totalVolumeKg: number;
   totalSets: number;
   totalReps: number;
@@ -295,6 +299,16 @@ async function previousPerformance(
   return result;
 }
 
+/** The profile's unit: the default for new workouts and for workouts logged before units. */
+export async function defaultUnit(db: Queryable): Promise<UnitSystem> {
+  const row = await db
+    .select({ unit: profile.unitSystem })
+    .from(profile)
+    .where(eq(profile.id, PROFILE_ID))
+    .get();
+  return row?.unit ?? 'kg';
+}
+
 export async function loadSession(db: Queryable, sessionId: string): Promise<SessionView | null> {
   const s = await db
     .select()
@@ -373,6 +387,7 @@ export async function loadSession(db: Queryable, sessionId: string): Promise<Ses
     pausedAt: s.pausedAt,
     totalPausedMs: s.totalPausedMs,
     bodyweightKg: s.bodyweightKg,
+    unit: s.unit ?? (await defaultUnit(db)),
     totalVolumeKg: s.totalVolumeKg,
     totalSets: s.totalSets,
     totalReps: s.totalReps,
@@ -648,7 +663,9 @@ export function createSessionRepository(ctx: RepositoryContext) {
      * Starts a workout, empty or from a routine. Only one workout can be open at a time:
      * a second start (double tap, second device action) throws ActiveSessionError.
      */
-    async start(options: { templateId?: string | null; name?: string } = {}): Promise<string> {
+    async start(
+      options: { templateId?: string | null; name?: string; unit?: UnitSystem } = {},
+    ): Promise<string> {
       const sessionId = newId();
       await ctx.gate.write(async (tx) => {
         const active = await findActiveId(tx);
@@ -704,6 +721,7 @@ export function createSessionRepository(ctx: RepositoryContext) {
             status: 'active',
             startedAt: now,
             bodyweightKg: await latestBodyweight(tx),
+            unit: options.unit ?? (await defaultUnit(tx)),
             ...insertStamp(now),
           })
           .run();
@@ -1168,6 +1186,29 @@ export function createSessionRepository(ctx: RepositoryContext) {
         await tx
           .update(workoutSessions)
           .set({ name: trimmed, ...updateStamp(ctx.now()) })
+          .where(eq(workoutSessions.id, sessionId))
+          .run();
+      });
+      emit();
+    },
+
+    /**
+     * Changes the unit a workout is shown and entered in (e.g. this gym has lb plates). Only
+     * the display changes: every weight is stored in kg and stays exactly the same.
+     */
+    async setUnit(sessionId: string, unit: UnitSystem): Promise<void> {
+      if (unit !== 'kg' && unit !== 'lb') throw new ValidationError('Unit must be kg or lb');
+      await ctx.gate.write(async (tx) => {
+        const s = await tx
+          .select({ unit: workoutSessions.unit })
+          .from(workoutSessions)
+          .where(and(eq(workoutSessions.id, sessionId), live(workoutSessions.deletedAt)))
+          .get();
+        if (!s) throw new NotFoundError('Workout', sessionId);
+        if (s.unit === unit) return;
+        await tx
+          .update(workoutSessions)
+          .set({ unit, ...updateStamp(ctx.now()) })
           .where(eq(workoutSessions.id, sessionId))
           .run();
       });

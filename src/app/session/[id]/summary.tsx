@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { useUnitSystem } from '@/data/queries/profile';
 import { useSessionSummary } from '@/data/queries/sessions';
 import { WorkoutView } from '@/features/history/WorkoutView';
 import { Button, EmptyState, ErrorState, Screen, Text, colors, spacing } from '@/ui';
@@ -11,7 +10,6 @@ import { Button, EmptyState, ErrorState, Screen, Text, colors, spacing } from '@
 export default function SessionSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const summary = useSessionSummary(id);
-  const unit = useUnitSystem();
   const s = summary.data;
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -62,7 +60,7 @@ export default function SessionSummaryScreen() {
           </Text>
         ) : null}
       </View>
-      <WorkoutView summary={s} unit={unit} />
+      <WorkoutView summary={s} unit={s.unit} />
     </Screen>
   );
 }

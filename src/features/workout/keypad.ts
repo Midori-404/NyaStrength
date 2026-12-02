@@ -126,6 +126,48 @@ export function toPatch(field: SetField, value: number | null, unit: WeightUnit)
   }
 }
 
+// ---- Entering a weight in the other unit ----
+
+/**
+ * The kg | lb switch on the keypad. A value that hasn't been typed over yet (`fresh`) is
+ * converted, so it still means the same weight (100 kg → 220.46 lb). Digits the user has
+ * already typed keep their number and are now read in the new unit (they typed 225 and meant
+ * pounds).
+ */
+export function switchEntryUnit(
+  buffer: string,
+  fresh: boolean,
+  from: WeightUnit,
+  to: WeightUnit,
+): string {
+  if (from === to || !fresh || buffer === '' || buffer === '.') return buffer;
+  const value = Number(buffer);
+  if (!Number.isFinite(value)) return buffer;
+  return formatNumber(fromKg(toKg(value, from), to), 2);
+}
+
+/** "= 102.06 kg": the entered weight in the workout's unit, shown while entering in the other. */
+export function conversionHint(
+  buffer: string,
+  entryUnit: WeightUnit,
+  workoutUnit: WeightUnit,
+): string | null {
+  if (entryUnit === workoutUnit || buffer === '' || buffer === '.') return null;
+  const value = Number(buffer);
+  if (!Number.isFinite(value)) return null;
+  return `= ${formatNumber(fromKg(toKg(value, entryUnit), workoutUnit), 2)} ${workoutUnit}`;
+}
+
+/**
+ * Whether a typed value equals the stored one at the precision the keypad shows. Comparing
+ * more finely would rewrite (and round) a weight entered in the other unit just because its
+ * cell was opened and closed.
+ */
+export function sameAsStored(value: number | null, stored: number | null, decimals: number) {
+  if (value === null || stored === null) return value === stored;
+  return formatNumber(value, decimals) === formatNumber(stored, decimals);
+}
+
 /** Order the "Next" key moves through. */
 export function nextField(field: SetField, visible: readonly SetField[]): SetField | null {
   const i = visible.indexOf(field);

@@ -1,9 +1,10 @@
+import { toKg } from '@/core/units/units';
 import { emptyTemplateSet } from '@/core/domain/routine';
 import { createRepositories } from '@/data/repositories';
 import { ChangeBus } from '@/data/events';
 import { ActiveSessionError } from '@/data/repositories/shared';
 import { builtinIds } from '@/lib/deterministicIds';
-import { ValidationError } from '@/lib/errors';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 import { createTestRepos } from '../helpers/testRepos';
 
 const BENCH = builtinIds.exercise('barbell-bench-press');
@@ -430,5 +431,58 @@ describe('offline persistence and crash recovery', () => {
       _dirty: number;
     };
     expect(row).toEqual({ weight_kg: 50, _dirty: 1 });
+  });
+});
+
+describe('per-workout weight unit', () => {
+  it('new workouts use the default unit; each workout can switch; weights stay in kg', async () => {
+    const t = await createTestRepos();
+    const kgWorkout = await t.repos.sessions.start({ name: 'Home gym' });
+    expect((await t.repos.sessions.get(kgWorkout))!.unit).toBe('kg');
+    await t.repos.sessions.addExercises(kgWorkout, [BENCH]);
+    const view = (await t.repos.sessions.get(kgWorkout))!;
+    await t.repos.sessions.completeSet(view.exercises[0]!.sets[0]!.id, {
+      weightKg: toKg(225, 'lb'),
+      reps: 5,
+    });
+
+    t.events.length = 0;
+    await t.repos.sessions.setUnit(kgWorkout, 'lb');
+    expect(t.events).toContainEqual(expect.arrayContaining(['workout_sessions']));
+    const switched = (await t.repos.sessions.get(kgWorkout))!;
+    expect(switched.unit).toBe('lb');
+    // The stored weight is untouched by switching.
+    expect(switched.exercises[0]!.sets[0]!.weightKg).toBe(toKg(225, 'lb'));
+    // The change is marked for sync.
+    const dirty = t.sqlite
+      .prepare('select unit, _dirty from workout_sessions where id = ?')
+      .get(kgWorkout);
+    expect(dirty).toEqual({ unit: 'lb', _dirty: 1 });
+  });
+
+  it('can start in a given unit, and the default follows the profile', async () => {
+    const t = await createTestRepos();
+    await t.repos.profile.update({ unitSystem: 'lb' });
+    const a = await t.repos.sessions.start({ name: 'A' });
+    expect((await t.repos.sessions.get(a))!.unit).toBe('lb');
+    await t.repos.sessions.cancel(a);
+    const b = await t.repos.sessions.start({ name: 'B', unit: 'kg' });
+    expect((await t.repos.sessions.get(b))!.unit).toBe('kg');
+  });
+
+  it('workouts from before units existed show in the profile unit', async () => {
+    const t = await createTestRepos();
+    const id = await t.repos.sessions.start({ name: 'Old' });
+    t.sqlite.prepare('update workout_sessions set unit = null where id = ?').run(id);
+    expect((await t.repos.sessions.get(id))!.unit).toBe('kg');
+    await t.repos.profile.update({ unitSystem: 'lb' });
+    expect((await t.repos.sessions.get(id))!.unit).toBe('lb');
+  });
+
+  it('rejects invalid units and unknown workouts', async () => {
+    const t = await createTestRepos();
+    const id = await t.repos.sessions.start({ name: 'X' });
+    await expect(t.repos.sessions.setUnit(id, 'stone' as never)).rejects.toThrow(ValidationError);
+    await expect(t.repos.sessions.setUnit('nope', 'lb')).rejects.toThrow(NotFoundError);
   });
 });

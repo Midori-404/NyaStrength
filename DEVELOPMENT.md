@@ -46,7 +46,7 @@ If your phone can't reach your computer on the same Wi-Fi, use `npx expo start -
 Accounts are optional; the app works fully without them. To turn on backup and sync:
 
 1. **Create a project** at supabase.com (the free plan is enough).
-2. **Create the database objects:** open the project's **SQL Editor**, paste the whole of `supabase/migrations/20261031000000_nyastrength_sync.sql`, and run it once. (With the Supabase CLI, `supabase link` then `supabase db push` does the same.)
+2. **Create the database objects:** open the project's **SQL Editor** and run each file in `supabase/migrations/` **in name order**, once each: `20261031000000_nyastrength_sync.sql`, then `20261202000000_session_unit.sql`. (With the Supabase CLI, `supabase link` then `supabase db push` does the same.) **Already set up before December 2026?** Run just `20261202000000_session_unit.sql`: it adds the per-workout unit and is safe on a project with data.
 3. **Allow the app's links:** in **Authentication → URL Configuration → Redirect URLs**, add `nyastrength://**` (installed builds) and `exp://**` (Expo Go). For the web build, add its address, for example `http://localhost:8081/**`.
 4. **Email sign-in:** in **Authentication → Sign In / Providers → Email**, choose whether new accounts must confirm their email. Both work: with confirmation on, the app asks the user to open the link, which signs them in.
 5. **Keys:** in **Project Settings → API**, copy the **Project URL** and the **anon / publishable key**. Copy `.env.example` to `.env` and fill them in:
@@ -204,6 +204,16 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 ## Completed features
 
+### Per-workout weight units (your request)
+
+Gyms differ: some have kg plates, some lb, many mix kg dumbbells with lb plates.
+
+- **Each workout has its own unit.** It starts as your default (Profile → **Default weight unit**). Tap the **kg / lb** button at the top of a workout to switch that workout. Every weight in it switches: sets, "previous", suggestions, plate calculator.
+- **One weight in the other unit:** the keypad has a **kg | lb** switch. Type `225` with **lb** selected in a kg workout and it shows `= 102.06 kg`, storing exactly 102.05828325 kg. An untouched value is converted when you switch (100 kg → 220.46 lb); digits you already typed keep their number in the new unit ("that 45 was lb").
+- **Nothing is ever rounded away:** weights are stored in kg at full precision, and opening, switching and closing a cell without typing never rewrites it (this also fixed a latent rounding issue).
+- **History and summaries show each workout in its own unit**; a past workout's ⋯ menu can switch it. Totals, charts and body measurements use your default unit.
+- Synced, backed up and restored with the workout (new Supabase migration, see setup step 2).
+
 ### Phase 6: polish and testing
 
 - **Performance** (measured with render-count tests):
@@ -310,6 +320,11 @@ Further verification:
 - **Screens checked visually:** Progress, History calendar, Records & badges, history detail, week overview, Home.
 - **Feedback round:** the web smoke test also hides a Progress chart, reloads (still hidden), resets it, opens the week overview from Home and browses back a week, and selects the Custom exercise category. Passed with no console errors.
 
+### Found while adding per-workout units
+
+1. **A generated database migration would have deleted workout history.** For the new column, drizzle-kit produced a SQLite table rebuild whose `PRAGMA foreign_keys=OFF` has no effect inside the app's migration transaction, so dropping the old table would cascade-delete every exercise and set. It also copied a column that didn't exist yet. Replaced with a single `ALTER TABLE … ADD COLUMN`; `tests/data/migrationUpgrade.test.ts` upgrades a database with real data and checks nothing is lost.
+2. **Rounding on an untouched cell:** the keypad compared values at 3 decimals while showing 2, so opening and closing a weight entered in the other unit (e.g. 225 lb = 102.0583 kg) would have rewritten it as 102.06 kg. It now compares at the precision shown.
+
 ### Bugs found and fixed during Phase 6
 
 1. **The whole live workout re-rendered every second** (the clock lived in the screen component), and **all set rows re-rendered when one set was ticked**. Both are now measured by a test.
@@ -397,6 +412,8 @@ Further verification:
 | 2026-10-31 | Data ownership: first account adopts; another account's data needs an explicit choice                           | Prevents uploading one person's training into another account                                                                                                |
 | 2026-10-31 | Backups use the cloud's row format and include deletion markers; restore replaces everything atomically         | One format to test; a restored device that syncs propagates deletions; invalid files change nothing                                                          |
 | 2026-10-31 | Reminders = weekly local notifications, device-only                                                             | Work offline and with the app closed; notifications are per device anyway                                                                                    |
+| 2026-12-02 | Weight unit stored per workout (`workout_sessions.unit`); weights stay canonical kg                             | A gym's plates decide the unit; switching is display-only, so no data is converted or lost                                                                   |
+| 2026-12-02 | Hand-written SQLite migrations for column additions; generated rebuilds reviewed                                | Table rebuilds inside the migration transaction cascade-delete children (foreign keys can't be disabled there)                                               |
 | 2026-11-01 | App dialogs drawn in the main window; native modal routes replaced by slide-up cards                            | iOS can't show root overlays above native modals; Android reports the keyboard only to the main window                                                       |
 | 2026-11-01 | Long lists paged in-screen ("Show 30 more") rather than virtualised                                             | They sit inside scrolling screens with other content; paging keeps them fast and simple                                                                      |
 | 2026-11-01 | In-app date-and-time picker instead of a native picker module                                                   | Same on iOS, Android and web; enforces "no future dates"; no extra native dependency                                                                         |

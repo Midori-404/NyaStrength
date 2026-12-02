@@ -6,6 +6,7 @@ import { createAppQueryClient } from '@/data/queries/queryClient';
 import { profile } from '@/db/schema';
 import { PROFILE_ID } from '@/db/seed/builtins';
 import { ValidationError } from '@/lib/errors';
+import { bundle } from '../helpers/testDb';
 import { createTestRepos } from '../helpers/testRepos';
 
 async function profileRow(t: Awaited<ReturnType<typeof createTestRepos>>) {
@@ -98,7 +99,7 @@ describe('diagnostics repository', () => {
   it('reports migration and seed status', async () => {
     const { repos } = await createTestRepos();
     const info = await repos.diagnostics.getDatabaseInfo();
-    expect(info.migrationsApplied).toBe(1);
+    expect(info.migrationsApplied).toBe(bundle.journal.entries.length);
     expect(info.seedVersion).toBe(1);
     expect(info.builtinExercises).toBeGreaterThan(500);
     expect(info.customExercises).toBe(0);

@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import type { WeightUnit } from '@/core/units/units';
 import { Text, colors, radius, spacing } from '@/ui';
 import type { Key } from './keypad';
 
@@ -23,7 +24,42 @@ export type KeypadProps = {
   onNext: (() => void) | null;
   onDone: () => void;
   onPlates?: () => void;
+  /** Weight entry: the kg | lb switch, and what the value means in the workout's unit. */
+  unitSwitch?: {
+    unit: WeightUnit;
+    onChange: (unit: WeightUnit) => void;
+    hint: string | null;
+  };
 };
+
+const UNITS: WeightUnit[] = ['kg', 'lb'];
+
+/** Two-option switch for the unit of the weight being typed. */
+function UnitSwitch({ unit, onChange }: { unit: WeightUnit; onChange: (u: WeightUnit) => void }) {
+  return (
+    <View style={styles.unitSwitch} role="radiogroup" aria-label="Unit for this weight">
+      {UNITS.map((u) => {
+        const selected = u === unit;
+        return (
+          <Pressable
+            key={u}
+            role="radio"
+            aria-checked={selected}
+            aria-label={u === 'kg' ? 'Kilograms' : 'Pounds'}
+            onPress={() => onChange(u)}
+            hitSlop={6}
+            style={[styles.unitOption, selected && styles.unitSelected]}
+            testID={`keypad-unit-${u}`}
+          >
+            <Text variant="label" tone={selected ? 'onAccent' : 'secondary'}>
+              {u}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 function KeyButton({
   label,
@@ -67,14 +103,24 @@ export const Keypad = memo(function Keypad(props: KeypadProps) {
         <Text variant="caption" tone="secondary">
           {props.title}
         </Text>
-        <Text
-          variant="heading"
-          numeric
-          tone={props.value ? 'primary' : 'tertiary'}
-          testID="keypad-value"
-        >
-          {props.value || props.placeholder}
-        </Text>
+        <View style={styles.valueBox}>
+          <Text
+            variant="heading"
+            numeric
+            tone={props.value ? 'primary' : 'tertiary'}
+            testID="keypad-value"
+          >
+            {props.value || props.placeholder}
+          </Text>
+          {props.unitSwitch?.hint ? (
+            <Text variant="caption" tone="accent" numeric testID="keypad-conversion">
+              {props.unitSwitch.hint}
+            </Text>
+          ) : null}
+        </View>
+        {props.unitSwitch ? (
+          <UnitSwitch unit={props.unitSwitch.unit} onChange={props.unitSwitch.onChange} />
+        ) : null}
         {props.onPlates ? (
           <Pressable
             role="button"
@@ -160,6 +206,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   body: { flexDirection: 'row', gap: spacing.sm },
+  valueBox: { flex: 1, gap: 2 },
+  unitSwitch: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface2,
+    borderRadius: radius.sm,
+    padding: 2,
+  },
+  unitOption: {
+    minWidth: 44,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.sm - 2,
+    paddingHorizontal: spacing.sm,
+  },
+  unitSelected: { backgroundColor: colors.accent },
   grid: { flex: 3, gap: spacing.xs },
   side: { flex: 1, gap: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.xs },
