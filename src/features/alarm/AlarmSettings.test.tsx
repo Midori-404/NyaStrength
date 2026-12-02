@@ -2,10 +2,12 @@
  * Alarm settings screen with a stand-in for the native Android module.
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import { z } from 'zod';
 
 import AlarmSettingsScreen from '@/app/alarm';
-import { ALARM_SETTINGS_KEY } from '@/data/queries/alarm';
+import { ALARM_SETTINGS_KEY } from '@/core/alarm/alarmSettings';
+import type { FakeAlarm } from '../../../tests/helpers/fakeAlarm';
 import { createTestServices, renderWithApp } from '../../../tests/helpers/renderWithApp';
 
 jest.mock('expo-router', () => ({
@@ -13,41 +15,18 @@ jest.mock('expo-router', () => ({
 }));
 // Created inside the factory (jest.mock is hoisted above declarations), read back below.
 jest.mock('../../../modules/nya-alarm', () => {
-  const state = { ringing: false };
-  return {
-    NyaAlarm: {
-      state,
-      getCapabilitiesAsync: jest.fn(async () => ({
-        hasVibrator: true,
-        hasAmplitudeControl: true,
-        alarmVolume: 5,
-        alarmVolumeMax: 7,
-        defaultToneTitle: 'Morning Glory',
-        isRinging: state.ringing,
-      })),
-      startRingingAsync: jest.fn(async () => {
-        state.ringing = true;
-      }),
-      stopRingingAsync: jest.fn(async () => {
-        state.ringing = false;
-      }),
-      isRinging: () => state.ringing,
-    },
-  };
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories can't use imports
+  const fake = require('../../../tests/helpers/fakeAlarm').createFakeAlarm();
+  return { NyaAlarm: fake.native, __fake: fake };
 });
-type FakeNative = {
-  state: { ringing: boolean };
-  startRingingAsync: jest.Mock;
-  stopRingingAsync: jest.Mock;
-};
-const mockNative = (jest.requireMock('../../../modules/nya-alarm') as { NyaAlarm: FakeNative })
-  .NyaAlarm;
+jest.mock('@/services/restNotifications', () => ({
+  notificationPermission: jest.fn(async () => true),
+}));
+const fake = (jest.requireMock('../../../modules/nya-alarm') as { __fake: FakeAlarm }).__fake;
+const mockNative = fake.native;
 jest.setTimeout(60_000);
 
-afterEach(() => {
-  jest.clearAllMocks();
-  mockNative.state.ringing = false;
-});
+afterEach(() => fake.reset());
 
 describe('Alarm sound & vibration', () => {
   it("shows the phone's alarm tone, volume and vibration support", async () => {
@@ -69,6 +48,7 @@ describe('Alarm sound & vibration', () => {
       expect(await t.services.repositories.kv.get(ALARM_SETTINGS_KEY, z.unknown())).toEqual({
         vibrate: false,
         volumePercent: 75,
+        restTimer: false,
       }),
     );
 
@@ -92,15 +72,71 @@ describe('Alarm sound & vibration', () => {
     await fireEvent.press(screen.getByTestId('alarm-test'));
     await screen.findByTestId('alarm-stop');
     // The native timeout stops it.
-    mockNative.state.ringing = false;
+    fake.state.testRinging = false;
     await act(async () => {
       await new Promise((res) => setTimeout(res, 700));
     });
     expect(screen.getByTestId('alarm-test')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('alarm-test'));
-    mockNative.stopRingingAsync.mockClear();
+    (mockNative.stopRingingAsync as jest.Mock).mockClear();
     await r.cleanup();
     expect(mockNative.stopRingingAsync).toHaveBeenCalled();
+  });
+
+  it('turns on the rest-timer alarm, asking for notifications', async () => {
+    const t = await createTestServices();
+    const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
+    await screen.findByText('Morning Glory');
+    expect(screen.getByTestId('alarm-permissions-ok')).toBeTruthy();
+    await fireEvent(screen.getByTestId('alarm-rest-timer'), 'valueChange', true);
+    await waitFor(async () =>
+      expect(await t.services.repositories.kv.get(ALARM_SETTINGS_KEY, z.unknown())).toMatchObject({
+        restTimer: true,
+      }),
+    );
+    const { notificationPermission } = jest.requireMock('@/services/restNotifications') as {
+      notificationPermission: jest.Mock;
+    };
+    expect(notificationPermission).toHaveBeenCalledWith(true, true);
+    await r.cleanup();
+  });
+
+  it('lists the phone settings that weaken the alarm, each opening its settings screen', async () => {
+    fake.state.permissions = {
+      exactAlarms: false,
+      fullScreen: false,
+      notifications: true,
+      batteryUnrestricted: false,
+    };
+    const appStateHandlers: ((status: string) => void)[] = [];
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+      appStateHandlers.push(handler as (status: string) => void);
+      return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+    });
+    const t = await createTestServices();
+    const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
+    await screen.findByTestId('alarm-permissions');
+    expect(screen.getByText('"Alarms & reminders" is off')).toBeTruthy();
+    expect(screen.getByText('Full-screen alerts are off')).toBeTruthy();
+    expect(screen.getByText('Battery optimisation is on')).toBeTruthy();
+    expect(screen.queryByText('Notifications are off')).toBeNull();
+    await fireEvent.press(screen.getByTestId('alarm-allow-fullScreen'));
+    expect(mockNative.openSettingsAsync).toHaveBeenCalledWith('fullScreen');
+
+    // Back from the phone's settings with everything allowed: the list goes away.
+    fake.state.permissions = {
+      exactAlarms: true,
+      fullScreen: true,
+      notifications: true,
+      batteryUnrestricted: true,
+    };
+    await act(async () => {
+      for (const handler of appStateHandlers) handler('active');
+    });
+    expect(await screen.findByTestId('alarm-permissions-ok')).toBeTruthy();
+    expect(screen.queryByTestId('alarm-permissions')).toBeNull();
+    spy.mockRestore();
+    await r.cleanup();
   });
 });

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import {
   ALARM_VOLUME_CHOICES,
@@ -8,7 +8,14 @@ import {
   volumeLabel,
 } from '@/core/alarm/alarmSettings';
 import { useAlarmSettings, useSaveAlarmSettings } from '@/data/queries/alarm';
-import { TEST_RING_SECONDS, alarm } from '@/services/alarm';
+import {
+  REST_SNOOZE_SECONDS,
+  TEST_RING_SECONDS,
+  alarm,
+  type AlarmPermissions,
+  type AlarmSettingKind,
+} from '@/services/alarm';
+import { notificationPermission } from '@/services/restNotifications';
 import {
   Button,
   Card,
@@ -26,6 +33,56 @@ type VolumeKey = 'phone' | '50' | '75' | '100';
 const toKey = (v: number | null): VolumeKey => (v === null ? 'phone' : (String(v) as VolumeKey));
 const fromKey = (k: VolumeKey): number | null => (k === 'phone' ? null : Number(k));
 
+/** Phone settings an alarm depends on, in order of importance, with what each one fixes. */
+const PERMISSION_ROWS: {
+  key: keyof AlarmPermissions;
+  kind: AlarmSettingKind;
+  title: string;
+  why: string;
+}[] = [
+  {
+    key: 'notifications',
+    kind: 'notifications',
+    title: 'Notifications are off',
+    why: 'The alarm screen and its Stop / Snooze buttons need notifications.',
+  },
+  {
+    key: 'exactAlarms',
+    kind: 'exactAlarms',
+    title: '"Alarms & reminders" is off',
+    why: 'Without it, alerts use an ordinary notification instead of the alarm.',
+  },
+  {
+    key: 'fullScreen',
+    kind: 'fullScreen',
+    title: 'Full-screen alerts are off',
+    why: 'Without it, a locked phone shows a notification instead of the alarm screen.',
+  },
+  {
+    key: 'batteryUnrestricted',
+    kind: 'battery',
+    title: 'Battery optimisation is on',
+    why: 'Recommended: some phones delay or silence alarms of optimised apps.',
+  },
+];
+
+/** What the phone allows, refreshed when returning from its settings. */
+function useAlarmPermissions() {
+  const query = useQuery({
+    queryKey: ['alarm', 'permissions'],
+    queryFn: () => alarm.permissions(),
+    enabled: alarm.available,
+  });
+  const { refetch } = query;
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (status) => {
+      if (status === 'active') void refetch();
+    });
+    return () => sub.remove();
+  }, [refetch]);
+  return query;
+}
+
 /** Profile → Alarm sound & vibration: how alarm-style alerts ring, and a test. */
 export default function AlarmSettingsScreen() {
   const settings = useAlarmSettings().data ?? DEFAULT_ALARM_SETTINGS;
@@ -36,6 +93,7 @@ export default function AlarmSettingsScreen() {
     enabled: alarm.available,
   });
   const [ringing, setRinging] = useState(false);
+  const permissions = useAlarmPermissions();
 
   // Notice when a test stops by itself (timeout), and never leave it ringing on leaving.
   useEffect(() => {
@@ -49,6 +107,15 @@ export default function AlarmSettingsScreen() {
 
   const update = (patch: Partial<typeof settings>) =>
     save.mutate({ ...settings, ...patch }, { onError: (e) => toast.error(e) });
+
+  const setRestTimer = async (on: boolean) => {
+    update({ restTimer: on });
+    if (on) {
+      // The alarm's controls live in a notification: ask now, while the reason is obvious.
+      await notificationPermission(true, true);
+      void permissions.refetch();
+    }
+  };
 
   const test = async () => {
     try {
@@ -107,6 +174,23 @@ export default function AlarmSettingsScreen() {
         Disturb on, it rings if your Do Not Disturb settings allow alarms (they do by default).
       </Text>
 
+      <SectionHeader title="Use the alarm for" />
+      <Card padded={false}>
+        <SwitchRow
+          title="Rest timer"
+          subtitle={`When a rest ends: rings until you stop it, even with the phone locked. Snooze = ${REST_SNOOZE_SECONDS} s more rest.`}
+          value={settings.restTimer}
+          onChange={(on) => void setRestTimer(on)}
+          testID="alarm-rest-timer"
+          divider={false}
+        />
+      </Card>
+      <Text variant="caption" tone="tertiary">
+        Off: a rest ends with a notification, as before. Workout reminders as alarms come in a later
+        update.
+      </Text>
+      <PhoneSettings permissions={permissions.data ?? null} />
+
       <SectionHeader title="How it rings" />
       <Card padded={false}>
         <SwitchRow
@@ -156,6 +240,52 @@ export default function AlarmSettingsScreen() {
         A test rings for up to {TEST_RING_SECONDS} seconds. Try it with the phone on silent.
       </Text>
     </Screen>
+  );
+}
+
+/** Each phone setting that weakens the alarm, with a button to the screen that changes it. */
+function PhoneSettings({ permissions }: { permissions: AlarmPermissions | null }) {
+  if (!permissions) return null;
+  const problems = PERMISSION_ROWS.filter((row) => !permissions[row.key]);
+  if (problems.length === 0) {
+    return (
+      <Text variant="caption" tone="secondary" testID="alarm-permissions-ok">
+        Phone settings are ready: alarms ring on time and show over the lock screen.
+      </Text>
+    );
+  }
+  const open = (kind: AlarmSettingKind) =>
+    alarm
+      .openSettings(kind)
+      .then((opened) => {
+        if (!opened) toast.show('Open Settings → Apps → NyaStrength to change this.');
+      })
+      .catch(toast.error);
+  return (
+    <View style={styles.block} testID="alarm-permissions">
+      <SectionHeader title="Phone settings" />
+      <Card padded={false}>
+        {problems.map((row, i) => (
+          <ListRow
+            key={row.key}
+            title={row.title}
+            subtitle={row.why}
+            right={
+              <Button
+                label="Allow"
+                variant="secondary"
+                onPress={() => void open(row.kind)}
+                testID={`alarm-allow-${row.kind}`}
+              />
+            }
+            divider={i < problems.length - 1}
+          />
+        ))}
+      </Card>
+      <Text variant="caption" tone="tertiary">
+        &quot;Allow&quot; opens the phone&apos;s settings for NyaStrength; come back when done.
+      </Text>
+    </View>
   );
 }
 

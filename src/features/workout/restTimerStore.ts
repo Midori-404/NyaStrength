@@ -30,6 +30,11 @@ export type RestNotifier = {
   cancel(id: string): Promise<void>;
   /** In-app alert when the timer ends while the app is open. */
   alertNow(): void;
+  /**
+   * An alert scheduled outside the app that the timer should show, such as a snoozed rest alarm
+   * (Snooze = more rest). Null when there is none.
+   */
+  pending?(): Promise<{ id: string; endsAt: number } | null>;
 };
 
 export type RestTimerKv = {
@@ -53,7 +58,10 @@ export type RestTimerStoreState = {
   skip(): Promise<void>;
   /** Call periodically while the app is in the foreground. */
   tick(): Promise<void>;
-  /** On returning to the foreground: clear an expired timer WITHOUT alerting again. */
+  /**
+   * On returning to the foreground (or an alarm stopping): clear an expired timer WITHOUT
+   * alerting again, and pick up a snoozed rest alarm.
+   */
   reconcile(): Promise<void>;
 };
 
@@ -85,6 +93,23 @@ export function createRestTimerStore(deps: {
       await deps.kv.set(REST_TIMER_KEY, { state: next, notificationId });
     }
 
+    /** While idle, show a pending outside alert (a snoozed alarm) as a running rest. */
+    async function adoptPending() {
+      if (get().state.status !== 'idle' || !deps.notifier.pending) return;
+      const pending = await deps.notifier.pending().catch(() => null);
+      const t = now();
+      if (!pending || pending.endsAt <= t) return;
+      const next: RestTimerState = {
+        status: 'running',
+        startedAt: t,
+        endsAt: pending.endsAt,
+        durationMs: pending.endsAt - t,
+      };
+      notificationId = pending.id; // already scheduled: don't schedule it again
+      set({ state: next });
+      await deps.kv.set(REST_TIMER_KEY, { state: next, notificationId });
+    }
+
     return {
       state: IDLE,
       hydrated: false,
@@ -95,8 +120,12 @@ export function createRestTimerStore(deps: {
           const restored = restoreTimer(saved?.state ?? null, now());
           set({ state: restored, hydrated: true });
           if (restored.status === 'idle' && saved?.state.status !== 'idle' && saved) {
-            await commit(IDLE); // expired while the app was closed: clean up silently
+            // Expired while the app was closed: its alert was delivered, so don't cancel it
+            // (a rest alarm reuses its id when snoozed). Clean up silently.
+            notificationId = null;
+            await commit(IDLE);
           }
+          await adoptPending();
         }),
       start: (seconds) => serial(() => commit(startTimer(seconds, now()))),
       add: (seconds) => serial(() => commit(addTime(get().state, seconds, now()))),
@@ -118,6 +147,7 @@ export function createRestTimerStore(deps: {
             notificationId = null; // already delivered by the OS
             await commit(IDLE);
           }
+          await adoptPending();
         }),
     };
   });

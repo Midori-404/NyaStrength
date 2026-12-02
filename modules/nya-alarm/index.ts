@@ -1,6 +1,7 @@
 /**
  * NyaStrength's native alarm (Android): rings on the phone's ALARM audio stream with a strong
- * repeating vibration, like the system clock app. Not available in Expo Go, on iOS (a later
+ * repeating vibration, like the system clock app, now (a test) or at a set time (a foreground
+ * service plus a lock-screen alarm screen with Stop / Snooze). Not available in Expo Go, on iOS (a later
  * phase) or on the web: `NyaAlarm` is then null and callers fall back to notifications.
  */
 import { requireOptionalNativeModule } from 'expo';
@@ -25,11 +26,45 @@ export type AlarmCapabilities = {
   isRinging: boolean;
 };
 
+/** An alarm rung by the system at a set time, even with the app closed and the phone locked. */
+export type AlarmSpec = RingOptions & {
+  /** One alarm per id: scheduling the same id again replaces it (and silences it if ringing). */
+  id: string;
+  /** Epoch milliseconds. */
+  triggerAtMillis: number;
+  title: string;
+  body?: string;
+  /** 0 = no Snooze button. */
+  snoozeSeconds?: number;
+};
+
+export type ScheduledAlarm = { id: string; triggerAtMillis: number; snoozed: boolean };
+
+export type AlarmChange = { ringingId: string | null; title: string | null };
+
+export type AlarmPermissions = {
+  exactAlarms: boolean;
+  fullScreen: boolean;
+  notifications: boolean;
+  batteryUnrestricted: boolean;
+};
+
+export type AlarmSettingKind = 'exactAlarms' | 'fullScreen' | 'notifications' | 'battery';
+
 export type NyaAlarmModule = {
   getCapabilitiesAsync(): Promise<AlarmCapabilities>;
   startRingingAsync(options: RingOptions): Promise<void>;
+  /** Stops a test, or the scheduled alarm ringing now. */
   stopRingingAsync(): Promise<void>;
+  snoozeAsync(): Promise<void>;
   isRinging(): boolean;
+  getRingingAlarmId(): string | null;
+  scheduleAlarmAsync(alarm: AlarmSpec): Promise<boolean>;
+  cancelAlarmAsync(id: string): Promise<void>;
+  getScheduledAlarmsAsync(): Promise<ScheduledAlarm[]>;
+  getPermissionsAsync(): Promise<AlarmPermissions>;
+  openSettingsAsync(kind: AlarmSettingKind): Promise<boolean>;
+  addListener(event: 'onAlarmChange', listener: (change: AlarmChange) => void): { remove(): void };
 };
 
 export const NyaAlarm = requireOptionalNativeModule<NyaAlarmModule>('NyaAlarm');

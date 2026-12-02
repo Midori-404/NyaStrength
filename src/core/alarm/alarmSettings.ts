@@ -4,6 +4,9 @@
  */
 import { z } from 'zod';
 
+/** app_kv key for the alarm settings. */
+export const ALARM_SETTINGS_KEY = 'alarm.settings';
+
 /** Volume choices: null = leave the phone's alarm volume as it is. */
 export const ALARM_VOLUME_CHOICES = [null, 50, 75, 100] as const;
 
@@ -11,10 +14,16 @@ export const alarmSettingsSchema = z.object({
   vibrate: z.boolean(),
   /** Raise the alarm volume to this % while ringing (restored afterwards); null = phone's. */
   volumePercent: z.number().int().min(10).max(100).nullable(),
+  /** The rest timer rings as an alarm (instead of a notification) when it ends. */
+  restTimer: z.boolean(),
 });
 export type AlarmSettings = z.infer<typeof alarmSettingsSchema>;
 
-export const DEFAULT_ALARM_SETTINGS: AlarmSettings = { vibrate: true, volumePercent: null };
+export const DEFAULT_ALARM_SETTINGS: AlarmSettings = {
+  vibrate: true,
+  volumePercent: null,
+  restTimer: false,
+};
 
 export function parseAlarmSettings(value: unknown): AlarmSettings {
   const partial = (typeof value === 'object' && value !== null ? value : {}) as Record<

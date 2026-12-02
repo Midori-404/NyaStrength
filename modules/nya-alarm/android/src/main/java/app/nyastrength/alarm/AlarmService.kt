@@ -209,6 +209,8 @@ class AlarmService : Service() {
       .setOnlyAlertOnce(true)
       .setContentIntent(screen)
       .setFullScreenIntent(screen, true)
+      // Android 14+ lets people swipe the notification away: treat that as Stop.
+      .setDeleteIntent(servicePendingIntent(ACTION_STOP, 5))
     if (entry != null && entry.snoozeSeconds > 0) {
       builder.addAction(0, snoozeLabel(entry.snoozeSeconds), servicePendingIntent(ACTION_SNOOZE, 3))
     }

@@ -2,12 +2,12 @@
 
 ## Current phase
 
-**Alarm sound and vibration: Phase A of 4 is complete** (Android: test alarm on the alarm stream, strong vibration, Stop). It needs the Android APK from GitHub (Expo Go can't load the native part); please run [checklist section H](#full-device-checklist) and approve before Phase B. The six original phases are all built.
+**Alarm sound and vibration: Phase B of 4 is complete** (Android: the rest timer can ring as a real alarm at the end of a rest, with the phone locked, with a lock-screen Stop / Snooze screen). It needs the Android APK from GitHub; please run [checklist sections H and I](#full-device-checklist) and approve before Phase C. The six original phases are all built.
 
 | Alarm phase                                                                        | Status                         |
 | ---------------------------------------------------------------------------------- | ------------------------------ |
-| A Android foundation: native module, test alarm, vibration, Stop                   | ✅ Complete, awaiting approval |
-| B Android scheduling, lock-screen alarm with Stop/Snooze, rest timer in alarm mode | Not started                    |
+| A Android foundation: native module, test alarm, vibration, Stop                   | ✅ Complete                    |
+| B Android scheduling, lock-screen alarm with Stop/Snooze, rest timer in alarm mode | ✅ Complete, awaiting approval |
 | C Tone picker, vibration strength, snooze length, reminders in alarm mode          | Not started                    |
 | D iOS (AlarmKit on iOS 26+, notification fallback)                                 | Not started                    |
 
@@ -217,9 +217,34 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 37. Leave a test running: it stops by itself after 30 seconds. Leaving the screen also stops it.
 38. In Expo Go (or on iOS) the screen explains that alarm sounds need the NyaStrength Android app, and nothing crashes.
 
+**I. Rest timer as an alarm (alarm Phase B — Android APK)**
+
+39. Profile → **Alarm sound & vibration** → turn on **Rest timer** (allow notifications if asked). If a **Phone settings** list appears, tap **Allow** on each row, change the setting, come back: the row disappears.
+40. Start a workout, complete a set with a **30 s** rest, **lock the phone** and wait: the screen turns on with the alarm screen (time, "Rest is over", **Snooze 30 s** and **Stop**), the tone rings on the alarm volume and the phone vibrates, also on silent.
+41. Tap **Stop** on the lock screen: silence at once, the screen goes back to the lock screen without unlocking.
+42. Repeat, tap **Snooze 30 s**: silence; it rings again 30 s later. Open the app: the rest timer shows the snoozed rest counting down.
+43. Repeat with the app **open on the workout**: a heads-up notification and an in-app card **Rest is over** with **+30 s rest** / **Stop** appear; both work, and the card disappears when you stop it from the notification instead.
+44. Let a rest alarm ring while you **complete the next set** in the app: the alarm stops and the next rest starts.
+45. While a rest is running, tap **+15 s** and **Skip**: the alarm moves / is cancelled (no ring at the old time).
+46. **Close the app** (swipe it away from recent apps) during a rest: the alarm still rings. Swiping away the alarm's notification stops it.
+47. Leave an alarm ringing for **5 minutes**: it stops by itself and leaves a "Missed: Rest is over" notification.
+48. Set a 3 min rest and **restart the phone** before it ends: after the restart it still rings on time (if the phone is unlocked once after restarting).
+49. Turn **Rest timer** off: rests end with the notification and in-app chime, exactly as before.
+
 ---
 
 ## Completed features
+
+### Alarm sound and vibration — Phase B (rest timer as an alarm, lock screen)
+
+- **Profile → Alarm sound & vibration → Rest timer** (off by default): the end of a rest rings as an alarm instead of a notification, with the alarm tone, volume and vibration chosen on that screen.
+- **Rings on time with the app closed and the phone locked:** Android's alarm-clock timer (the same one the clock app uses: works in battery saving / Doze, shows the alarm icon in the status bar) starts a small ringing service.
+- **Lock-screen alarm screen:** turns the screen on and shows the time, "Rest is over", **Snooze 30 s** and **Stop**, without unlocking the phone. The alarm's notification has the same buttons.
+- **In the app:** a card with **+30 s rest** / **Stop** (Android shows only a notification while you use the phone). Snooze shows up in the rest timer as 30 more seconds of rest.
+- Starting the next rest silences a ringing rest alarm; **+15 s** moves it; **Skip** cancels it. An alarm nobody stops rings for 5 minutes, then leaves a "Missed" notification.
+- **Restarts and updates:** saved alarms are set again after the phone restarts or the app updates.
+- **Phone settings guidance:** the screen lists anything that weakens the alarm (notifications off, "Alarms & reminders" off, full-screen alerts off on Android 14+, battery optimisation) with an **Allow** button opening the right settings page. If exact alarms are refused, the rest timer quietly falls back to its notification.
+- New Android permissions (all for the alarm, all in the app's own manifest): exact alarms, foreground service (the type Android reserves for alarm apps), full-screen alerts, wake lock, start at boot, and asking to be exempt from battery optimisation (only when you tap Allow).
 
 ### Alarm sound and vibration — Phase A (Android foundation)
 
@@ -403,8 +428,9 @@ Further verification:
 12. **Reminders and the Progress layout are per device** (not synced): notifications are scheduled by each phone's system.
 13. Restoring a backup on a signed-in device: changes already in the account that are newer than the backup are kept.
 14. Google and Apple sign-in are not included (they need developer accounts and OAuth setup; can be added later).
-15. **Alarm Phase A rings only while the app is open** (the Test button). Ringing at a set time with the phone locked, the lock-screen Stop/Snooze screen and waking the screen are Phase B. On Android 14+ Google limits full-screen alarms to alarm/calling apps, so the phone may need you to allow it (Phase B will guide you). Some phone makers (Xiaomi, Huawei, Oppo…) stop apps in the background unless battery optimisation is turned off.
-16. **iOS can't play a looping alarm sound in silent mode from an ordinary app.** Phase D uses Apple's AlarmKit (iOS 26+); older iOS versions keep the normal notification sound.
+15. **Rest alarms on Android:** only the rest timer can ring as an alarm so far (workout reminders come in Phase C, as do choosing a tone and the snooze length). **Force stop** in Android settings cancels scheduled alarms until the app is opened again (Android's rule). Some phone makers (Xiaomi, Huawei, Oppo…) also stop apps in the background unless battery optimisation is off; the alarm screen's **Phone settings** list offers this. After a restart, alarms are set again once the phone has been unlocked. The native code is compiled on GitHub but **has not run on a real phone yet**: please run checklist section I.
+16. **If you publish to Google Play later:** the alarm uses Android's alarm-app permissions (exact alarms, full-screen alerts), which Play allows only for apps whose main purpose includes alarms or timers. A rest timer qualifies, but Play asks you to declare it. The GitHub APK is not affected.
+17. **iOS can't play a looping alarm sound in silent mode from an ordinary app.** Phase D uses Apple's AlarmKit (iOS 26+); older iOS versions keep the normal notification sound.
 
 ## Remaining tasks
 

@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { CloudSyncWatcher } from '@/features/account/CloudSyncWatcher';
+import { AlarmRingingBanner } from '@/features/alarm/AlarmRingingBanner';
 import { ReminderWatcher } from '@/features/reminders/ReminderWatcher';
 import { sheetScreenOptions } from '@/lib/navigation/sheetScreen';
 import { ServicesProvider } from '@/features/boot/ServicesProvider';
@@ -98,6 +99,7 @@ export default function RootLayout() {
                 <CloudSyncWatcher />
                 <ReminderWatcher />
                 <OverlayHost />
+                <AlarmRingingBanner />
               </ServicesProvider>
             </RepositoryProvider>
           </QueryClientProvider>

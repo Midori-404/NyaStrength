@@ -1,5 +1,6 @@
 package app.nyastrength.alarm
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -68,6 +69,8 @@ object AlarmScheduler {
     }
   }
 
+  // Callers check canScheduleExact() and catch SecurityException.
+  @SuppressLint("ScheduleExactAlarm", "MissingPermission")
   private fun set(app: Context, entry: AlarmEntry, exact: Boolean) {
     val am = alarmManager(app)
     val operation = firePendingIntent(app, entry.id)

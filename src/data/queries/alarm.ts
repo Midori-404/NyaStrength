@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { parseAlarmSettings, type AlarmSettings } from '@/core/alarm/alarmSettings';
+import {
+  ALARM_SETTINGS_KEY,
+  parseAlarmSettings,
+  type AlarmSettings,
+} from '@/core/alarm/alarmSettings';
 import { useRepositories } from '../RepositoryProvider';
 
-/** app_kv key for the alarm settings (device-local: tones and volumes are per phone). */
-export const ALARM_SETTINGS_KEY = 'alarm.settings';
 const KEY = ['preferences', 'alarm'] as const;
 
 export function useAlarmSettings() {
