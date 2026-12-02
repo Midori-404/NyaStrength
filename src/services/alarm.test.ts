@@ -1,7 +1,7 @@
 import { DEFAULT_ALARM_SETTINGS } from '@/core/alarm/alarmSettings';
 import { createFakeAlarm } from '../../tests/helpers/fakeAlarm';
 import {
-  ALARM_TIMEOUT_SECONDS,
+  PREVIEW_SECONDS,
   alarmNotificationId,
   createAlarmService,
   parseAlarmNotificationId,
@@ -18,6 +18,7 @@ describe('alarm service', () => {
     expect(fake.native.startRingingAsync).toHaveBeenCalledWith({
       toneUri: null,
       vibrate: false,
+      vibrationAmplitude: 255,
       volumePercent: 75,
       timeoutSeconds: 30,
     });
@@ -33,23 +34,60 @@ describe('alarm service', () => {
     const fake = createFakeAlarm();
     const alarm = createAlarmService(fake.native);
     const request = { id: 'x', at: 5000, title: 'T', body: 'B', snoozeSeconds: 30 };
-    await expect(
-      alarm.schedule(request, { ...DEFAULT_ALARM_SETTINGS, volumePercent: 100 }),
-    ).resolves.toBe(true);
+    const settings = {
+      ...DEFAULT_ALARM_SETTINGS,
+      volumePercent: 100,
+      tone: { uri: 'content://tone/7', title: 'Argon' },
+      vibrationStrength: 'gentle' as const,
+      ringMinutes: 3,
+    };
+    await expect(alarm.schedule(request, settings)).resolves.toBe(true);
     expect(fake.native.scheduleAlarmAsync).toHaveBeenCalledWith({
       id: 'x',
       triggerAtMillis: 5000,
       title: 'T',
       body: 'B',
       snoozeSeconds: 30,
-      toneUri: null,
+      toneUri: 'content://tone/7',
       vibrate: true,
+      vibrationAmplitude: 85,
       volumePercent: 100,
-      timeoutSeconds: ALARM_TIMEOUT_SECONDS,
+      timeoutSeconds: 180,
+      repeatWeekdays: 0,
+      repeatHour: 0,
+      repeatMinute: 0,
     });
     await expect(alarm.scheduledAt('x')).resolves.toEqual({ at: 5000, snoozed: false });
     await alarm.cancel('x');
     await expect(alarm.scheduledAt('x')).resolves.toBeNull();
+  });
+
+  it("won't schedule an alarm nobody could stop (notifications off)", async () => {
+    const fake = createFakeAlarm();
+    fake.state.permissions.notifications = false;
+    const alarm = createAlarmService(fake.native);
+    await expect(
+      alarm.schedule(
+        { id: 'x', at: 1, title: '', body: '', snoozeSeconds: 0 },
+        DEFAULT_ALARM_SETTINGS,
+      ),
+    ).resolves.toBe(false);
+    expect(fake.native.scheduleAlarmAsync).not.toHaveBeenCalled();
+  });
+
+  it('lists tones and previews one briefly, without vibration', async () => {
+    const fake = createFakeAlarm();
+    const alarm = createAlarmService(fake.native);
+    expect((await alarm.tones()).map((t) => t.title)).toEqual(['Argon', 'Helium', 'Pixel Ring']);
+    await alarm.preview('content://tone/2', { ...DEFAULT_ALARM_SETTINGS, volumePercent: 50 });
+    expect(fake.native.startRingingAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        toneUri: 'content://tone/2',
+        vibrate: false,
+        volumePercent: 50,
+        timeoutSeconds: PREVIEW_SECONDS,
+      }),
+    );
   });
 
   it('reports ringing alarms through onChange until unsubscribed', async () => {
@@ -87,6 +125,8 @@ describe('alarm service', () => {
     await expect(alarm.openSettings('battery')).resolves.toBe(false);
     expect(alarm.isRinging()).toBe(false);
     expect(alarm.ringingId()).toBeNull();
+    await expect(alarm.tones()).resolves.toEqual([]);
+    await expect(alarm.preview(null, DEFAULT_ALARM_SETTINGS)).resolves.toBeUndefined();
     alarm.onChange(() => undefined)();
   });
 

@@ -53,6 +53,18 @@ describe('rest timer store', () => {
     });
   });
 
+  it('saves the timer before scheduling its alert (an app killed meanwhile keeps the rest)', async () => {
+    const t = setup();
+    let savedWhenScheduling: unknown = null;
+    const schedule = t.notifier.schedule.bind(t.notifier);
+    t.notifier.schedule = async (endsAt) => {
+      savedWhenScheduling = t.data.get(REST_TIMER_KEY);
+      return schedule(endsAt);
+    };
+    await t.store.getState().start(90);
+    expect(savedWhenScheduling).toMatchObject({ state: { status: 'running', endsAt: 1_090_000 } });
+  });
+
   it('reschedules when time is added and cancels on skip and pause', async () => {
     const t = setup();
     await t.store.getState().start(60);

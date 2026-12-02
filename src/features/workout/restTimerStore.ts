@@ -82,6 +82,10 @@ export function createRestTimerStore(deps: {
   return createStore<RestTimerStoreState>((set, get) => {
     async function commit(next: RestTimerState) {
       set({ state: next });
+      // Save the timer first: scheduling its alert takes a moment, and an app killed (or a web
+      // page reloaded) right after a set must still have its rest. The old alert id is kept
+      // until it is cancelled below.
+      await deps.kv.set(REST_TIMER_KEY, { state: next, notificationId });
       if (notificationId) {
         const old = notificationId;
         notificationId = null;

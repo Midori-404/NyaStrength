@@ -22,7 +22,9 @@ class NyaAlarmModule : Module() {
   )
 
   private fun emitChange(entry: AlarmEntry?) {
-    onAlarmChange(AlarmChange(ringingId = entry?.id, title = entry?.title))
+    onAlarmChange(
+      AlarmChange(ringingId = entry?.id, title = entry?.title, snoozeSeconds = entry?.snoozeSeconds ?: 0)
+    )
   }
 
   // region Ringing now (Test, and the controls of a ringing alarm)
@@ -39,8 +41,15 @@ class NyaAlarmModule : Module() {
       options.toneUri,
       options.vibrate,
       options.volumePercent,
-      options.timeoutSeconds
+      options.timeoutSeconds,
+      options.vibrationAmplitude
     )
+  }
+
+  /** The phone's alarm sounds and ringtones (built-in ones), for the tone picker. */
+  @JS
+  suspend fun getTonesAsync(): List<AlarmTone> = withContext(Dispatchers.IO) {
+    AlarmTones.list(androidContext)
   }
 
   /** Stops a test, or the scheduled alarm that is ringing. */

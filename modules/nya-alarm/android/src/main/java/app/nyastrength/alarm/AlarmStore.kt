@@ -2,6 +2,7 @@ package app.nyastrength.alarm
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.Calendar
 
 /** A scheduled alarm as the native side keeps it (survives app restarts and reboots). */
 data class AlarmEntry(
@@ -14,8 +15,34 @@ data class AlarmEntry(
   val vibrate: Boolean,
   val volumePercent: Int?,
   val timeoutSeconds: Int,
-  val snoozed: Boolean = false
+  val snoozed: Boolean = false,
+  val vibrationAmplitude: Int = 255,
+  /** Weekly repeat (see AlarmSpec.repeatWeekdays); 0 = once. */
+  val repeatWeekdays: Int = 0,
+  val repeatHour: Int = 0,
+  val repeatMinute: Int = 0
 ) {
+  val repeats: Boolean get() = repeatWeekdays != 0
+
+  /** The next weekly time strictly after [after], in local time; null if it doesn't repeat. */
+  fun nextOccurrence(after: Long): Long? {
+    if (!repeats) return null
+    val cal = Calendar.getInstance()
+    for (i in 0..7) {
+      cal.timeInMillis = after
+      cal.add(Calendar.DAY_OF_YEAR, i)
+      cal.set(Calendar.HOUR_OF_DAY, repeatHour)
+      cal.set(Calendar.MINUTE, repeatMinute)
+      cal.set(Calendar.SECOND, 0)
+      cal.set(Calendar.MILLISECOND, 0)
+      val weekday = cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY // 0 = Sunday
+      if ((repeatWeekdays and (1 shl weekday)) != 0 && cal.timeInMillis > after) {
+        return cal.timeInMillis
+      }
+    }
+    return null
+  }
+
   fun toJson(): JSONObject = JSONObject()
     .put("id", id)
     .put("triggerAtMillis", triggerAtMillis)
@@ -27,6 +54,10 @@ data class AlarmEntry(
     .put("volumePercent", volumePercent ?: JSONObject.NULL)
     .put("timeoutSeconds", timeoutSeconds)
     .put("snoozed", snoozed)
+    .put("vibrationAmplitude", vibrationAmplitude)
+    .put("repeatWeekdays", repeatWeekdays)
+    .put("repeatHour", repeatHour)
+    .put("repeatMinute", repeatMinute)
 
   companion object {
     fun fromJson(json: String): AlarmEntry? = try {
@@ -41,7 +72,11 @@ data class AlarmEntry(
         vibrate = o.optBoolean("vibrate", true),
         volumePercent = if (o.isNull("volumePercent")) null else o.getInt("volumePercent"),
         timeoutSeconds = o.optInt("timeoutSeconds", 300),
-        snoozed = o.optBoolean("snoozed", false)
+        snoozed = o.optBoolean("snoozed", false),
+        vibrationAmplitude = o.optInt("vibrationAmplitude", 255),
+        repeatWeekdays = o.optInt("repeatWeekdays", 0),
+        repeatHour = o.optInt("repeatHour", 0),
+        repeatMinute = o.optInt("repeatMinute", 0)
       )
     } catch (_: Exception) {
       null
@@ -58,7 +93,11 @@ fun AlarmSpec.toEntry() = AlarmEntry(
   toneUri = toneUri,
   vibrate = vibrate,
   volumePercent = volumePercent,
-  timeoutSeconds = timeoutSeconds.coerceIn(5, 1800)
+  timeoutSeconds = timeoutSeconds.coerceIn(5, 1800),
+  vibrationAmplitude = vibrationAmplitude.coerceIn(1, 255),
+  repeatWeekdays = repeatWeekdays and 0b1111111,
+  repeatHour = repeatHour.coerceIn(0, 23),
+  repeatMinute = repeatMinute.coerceIn(0, 59)
 )
 
 /** Scheduled alarms, one per id, in the app's private SharedPreferences. */

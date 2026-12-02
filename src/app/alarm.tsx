@@ -2,14 +2,23 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
+import { router } from 'expo-router';
+
 import {
   ALARM_VOLUME_CHOICES,
   DEFAULT_ALARM_SETTINGS,
+  REMINDER_SNOOZE_CHOICES,
+  REST_SNOOZE_CHOICES,
+  RING_MINUTES_CHOICES,
+  VIBRATION_LABELS,
+  VIBRATION_STRENGTHS,
+  formatSeconds,
   volumeLabel,
+  type AlarmSettings,
 } from '@/core/alarm/alarmSettings';
 import { useAlarmSettings, useSaveAlarmSettings } from '@/data/queries/alarm';
+import { useServices } from '@/features/boot/ServicesProvider';
 import {
-  REST_SNOOZE_SECONDS,
   TEST_RING_SECONDS,
   alarm,
   type AlarmPermissions,
@@ -94,6 +103,7 @@ export default function AlarmSettingsScreen() {
   });
   const [ringing, setRinging] = useState(false);
   const permissions = useAlarmPermissions();
+  const { reminders } = useServices();
 
   // Notice when a test stops by itself (timeout), and never leave it ringing on leaving.
   useEffect(() => {
@@ -105,16 +115,24 @@ export default function AlarmSettingsScreen() {
   }, [ringing]);
   useEffect(() => () => void alarm.stop().catch(() => undefined), []);
 
-  const update = (patch: Partial<typeof settings>) =>
-    save.mutate({ ...settings, ...patch }, { onError: (e) => toast.error(e) });
+  const update = (patch: Partial<AlarmSettings>) => {
+    const next = { ...settings, ...patch };
+    save.mutate(next, {
+      onError: (e) => toast.error(e),
+      // Reminder alarms carry the tone, vibration and snooze: set them again with the change.
+      onSuccess: () => {
+        if (settings.reminders || next.reminders) {
+          reminders.rescheduleAll().catch((e: unknown) => toast.error(e));
+        }
+      },
+    });
+  };
 
-  const setRestTimer = async (on: boolean) => {
-    update({ restTimer: on });
-    if (on) {
-      // The alarm's controls live in a notification: ask now, while the reason is obvious.
-      await notificationPermission(true, true);
-      void permissions.refetch();
-    }
+  /** Turning an alarm use on: the alarm's controls live in a notification, so ask now. */
+  const enable = async (patch: Partial<AlarmSettings>, on: boolean) => {
+    if (on) await notificationPermission(true, true);
+    update(patch);
+    if (on) void permissions.refetch();
   };
 
   const test = async () => {
@@ -150,18 +168,26 @@ export default function AlarmSettingsScreen() {
   }
 
   const c = caps.data;
+  const canVaryStrength = c?.hasVibrator === true && c.hasAmplitudeControl;
   const vibrationText = !c
     ? '…'
     : !c.hasVibrator
       ? 'This phone has no vibration motor'
       : c.hasAmplitudeControl
-        ? 'Strongest setting, repeating'
+        ? 'Repeating, strength adjustable'
         : 'Repeating (this phone has one strength)';
+  const toneText =
+    settings.tone?.title ?? `Phone default${c?.defaultToneTitle ? ` (${c.defaultToneTitle})` : ''}`;
 
   return (
     <Screen title="Alarm sound & vibration" back testID="alarm-settings">
       <Card padded={false}>
-        <ListRow title="Alarm tone" value={c?.defaultToneTitle ?? 'Phone default'} />
+        <ListRow
+          title="Alarm tone"
+          value={toneText}
+          onPress={() => router.push('/alarm-tone')}
+          testID="alarm-tone"
+        />
         <ListRow
           title="Alarm volume now"
           value={c ? `${c.alarmVolume} of ${c.alarmVolumeMax}` : '…'}
@@ -169,25 +195,30 @@ export default function AlarmSettingsScreen() {
         <ListRow title="Vibration" value={vibrationText} divider={false} />
       </Card>
       <Text variant="caption" tone="tertiary">
-        The alarm tone is your phone&apos;s default alarm (choosing another comes in a later
-        update). It plays on the alarm volume, so it rings in silent and vibrate mode. With Do Not
-        Disturb on, it rings if your Do Not Disturb settings allow alarms (they do by default).
+        Alarms play on the alarm volume, so they ring in silent and vibrate mode. With Do Not
+        Disturb on, they ring if your Do Not Disturb settings allow alarms (they do by default).
       </Text>
 
       <SectionHeader title="Use the alarm for" />
       <Card padded={false}>
         <SwitchRow
           title="Rest timer"
-          subtitle={`When a rest ends: rings until you stop it, even with the phone locked. Snooze = ${REST_SNOOZE_SECONDS} s more rest.`}
+          subtitle={`When a rest ends: rings until you stop it, even with the phone locked. Snooze = ${formatSeconds(settings.restSnoozeSeconds)} more rest.`}
           value={settings.restTimer}
-          onChange={(on) => void setRestTimer(on)}
+          onChange={(on) => void enable({ restTimer: on }, on)}
           testID="alarm-rest-timer"
+        />
+        <SwitchRow
+          title="Workout reminders"
+          subtitle="Your reminders ring like an alarm clock on their days, with Snooze."
+          value={settings.reminders}
+          onChange={(on) => void enable({ reminders: on }, on)}
+          testID="alarm-reminders"
           divider={false}
         />
       </Card>
       <Text variant="caption" tone="tertiary">
-        Off: a rest ends with a notification, as before. Workout reminders as alarms come in a later
-        update.
+        Off: they use a notification, as before.
       </Text>
       <PhoneSettings permissions={permissions.data ?? null} />
 
@@ -195,13 +226,25 @@ export default function AlarmSettingsScreen() {
       <Card padded={false}>
         <SwitchRow
           title="Vibrate"
-          subtitle="Strong, repeating, like an incoming call"
+          subtitle="Repeating, like an incoming call"
           value={settings.vibrate}
           onChange={(vibrate) => update({ vibrate })}
           testID="alarm-vibrate"
           divider={false}
         />
       </Card>
+      {settings.vibrate && canVaryStrength ? (
+        <View style={styles.block}>
+          <Text variant="label">Vibration strength</Text>
+          <SegmentedControl
+            segments={VIBRATION_STRENGTHS.map((v) => ({ value: v, label: VIBRATION_LABELS[v] }))}
+            value={settings.vibrationStrength}
+            onChange={(vibrationStrength) => update({ vibrationStrength })}
+            accessibilityLabel="Vibration strength"
+            testID="alarm-strength"
+          />
+        </View>
+      ) : null}
       <View style={styles.block}>
         <Text variant="label">Alarm volume while ringing</Text>
         <SegmentedControl
@@ -215,6 +258,44 @@ export default function AlarmSettingsScreen() {
           &quot;Phone&quot; uses your alarm volume as it is. A percentage raises it while ringing
           and puts it back afterwards.
         </Text>
+      </View>
+      <View style={styles.block}>
+        <Text variant="label">Stop ringing after</Text>
+        <NumberChoice
+          choices={RING_MINUTES_CHOICES}
+          value={settings.ringMinutes}
+          label={(m) => `${m} min`}
+          onChange={(ringMinutes) => update({ ringMinutes })}
+          accessibilityLabel="Stop ringing after"
+          testID="alarm-ring-minutes"
+        />
+        <Text variant="caption" tone="tertiary">
+          An alarm nobody stops goes quiet after this and leaves a &quot;Missed&quot; notification.
+        </Text>
+      </View>
+
+      <SectionHeader title="Snooze" />
+      <View style={styles.block}>
+        <Text variant="label">Rest timer: more rest</Text>
+        <NumberChoice
+          choices={REST_SNOOZE_CHOICES}
+          value={settings.restSnoozeSeconds}
+          label={formatSeconds}
+          onChange={(restSnoozeSeconds) => update({ restSnoozeSeconds })}
+          accessibilityLabel="Rest timer snooze"
+          testID="alarm-rest-snooze"
+        />
+      </View>
+      <View style={styles.block}>
+        <Text variant="label">Workout reminders</Text>
+        <NumberChoice
+          choices={REMINDER_SNOOZE_CHOICES}
+          value={settings.reminderSnoozeMinutes}
+          label={(m) => `${m} min`}
+          onChange={(reminderSnoozeMinutes) => update({ reminderSnoozeMinutes })}
+          accessibilityLabel="Reminder snooze"
+          testID="alarm-reminder-snooze"
+        />
       </View>
 
       <SectionHeader title="Test" />
@@ -237,9 +318,37 @@ export default function AlarmSettingsScreen() {
         />
       )}
       <Text variant="caption" tone="tertiary">
-        A test rings for up to {TEST_RING_SECONDS} seconds. Try it with the phone on silent.
+        A test rings for up to {TEST_RING_SECONDS} seconds with these settings. Try it with the
+        phone on silent.
       </Text>
     </Screen>
+  );
+}
+
+/** A segmented choice between a few numbers. */
+function NumberChoice({
+  choices,
+  value,
+  label,
+  onChange,
+  accessibilityLabel,
+  testID,
+}: {
+  choices: readonly number[];
+  value: number;
+  label: (n: number) => string;
+  onChange: (n: number) => void;
+  accessibilityLabel: string;
+  testID: string;
+}) {
+  return (
+    <SegmentedControl
+      segments={choices.map((n) => ({ value: String(n), label: label(n) }))}
+      value={String(value)}
+      onChange={(k) => onChange(Number(k))}
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+    />
   );
 }
 

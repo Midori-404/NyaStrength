@@ -2,22 +2,23 @@
  * Alarm-style alerts: the native NyaAlarm module where it exists (Android app builds), else
  * nothing, so callers keep their ordinary notifications (Expo Go, iOS for now, web).
  */
-import type { AlarmSettings } from '@/core/alarm/alarmSettings';
+import { vibrationAmplitude, type AlarmSettings } from '@/core/alarm/alarmSettings';
 import {
   NyaAlarm,
   type AlarmCapabilities,
   type AlarmChange,
   type AlarmPermissions,
   type AlarmSettingKind,
+  type AlarmTone,
   type NyaAlarmModule,
 } from '../../modules/nya-alarm';
 
-export type { AlarmCapabilities, AlarmChange, AlarmPermissions, AlarmSettingKind };
+export type { AlarmCapabilities, AlarmChange, AlarmPermissions, AlarmSettingKind, AlarmTone };
 
 /** Test rings stop by themselves after this long. */
 export const TEST_RING_SECONDS = 30;
-/** A scheduled alarm nobody stops rings this long, then becomes a "missed" notification. */
-export const ALARM_TIMEOUT_SECONDS = 5 * 60;
+/** A tone preview in the picker plays this long. */
+export const PREVIEW_SECONDS = 8;
 
 export type AlarmRequest = {
   id: string;
@@ -27,7 +28,17 @@ export type AlarmRequest = {
   body: string;
   /** 0 = no Snooze. */
   snoozeSeconds: number;
+  /** Rings every week on these days (bit d = weekday d, 0 = Sunday) at hour:minute. */
+  repeat?: { weekdays: number; hour: number; minute: number };
 };
+
+/** How the settings ring: tone, vibration and volume. */
+const ringOptions = (settings: AlarmSettings) => ({
+  toneUri: settings.tone?.uri ?? null,
+  vibrate: settings.vibrate,
+  vibrationAmplitude: vibrationAmplitude(settings.vibrationStrength),
+  volumePercent: settings.volumePercent,
+});
 
 export function createAlarmService(native: NyaAlarmModule | null) {
   return {
@@ -40,13 +51,24 @@ export function createAlarmService(native: NyaAlarmModule | null) {
     /** Rings now, on the alarm stream, until stop() or the timeout. */
     async ring(settings: AlarmSettings, timeoutSeconds: number): Promise<boolean> {
       if (!native) return false;
-      await native.startRingingAsync({
-        toneUri: null,
-        vibrate: settings.vibrate,
-        volumePercent: settings.volumePercent,
-        timeoutSeconds,
-      });
+      await native.startRingingAsync({ ...ringOptions(settings), timeoutSeconds });
       return native.isRinging();
+    },
+
+    /** Plays a tone briefly at the alarm volume (no vibration), for the picker. */
+    async preview(toneUri: string | null, settings: AlarmSettings): Promise<void> {
+      if (!native) return;
+      await native.startRingingAsync({
+        ...ringOptions(settings),
+        toneUri,
+        vibrate: false,
+        timeoutSeconds: PREVIEW_SECONDS,
+      });
+    },
+
+    /** The phone's built-in alarm sounds and ringtones. */
+    tones(): Promise<AlarmTone[]> {
+      return native ? native.getTonesAsync() : Promise.resolve([]);
     },
 
     /** Stops a test or the alarm ringing now. */
@@ -69,24 +91,23 @@ export function createAlarmService(native: NyaAlarmModule | null) {
 
     /**
      * Rings at `request.at` even with the app closed and the phone locked. False when it can't
-     * (no native module, or the phone doesn't allow exact alarms): use a notification instead.
+     * (no native module; notifications off, so nobody could stop it; or the phone doesn't
+     * allow exact alarms): use a notification instead.
      */
-    async schedule(
-      request: AlarmRequest,
-      settings: AlarmSettings,
-      timeoutSeconds = ALARM_TIMEOUT_SECONDS,
-    ): Promise<boolean> {
+    async schedule(request: AlarmRequest, settings: AlarmSettings): Promise<boolean> {
       if (!native) return false;
+      if (!(await native.getPermissionsAsync()).notifications) return false;
       return native.scheduleAlarmAsync({
         id: request.id,
         triggerAtMillis: request.at,
         title: request.title,
         body: request.body,
         snoozeSeconds: request.snoozeSeconds,
-        toneUri: null,
-        vibrate: settings.vibrate,
-        volumePercent: settings.volumePercent,
-        timeoutSeconds,
+        ...ringOptions(settings),
+        timeoutSeconds: settings.ringMinutes * 60,
+        repeatWeekdays: request.repeat?.weekdays ?? 0,
+        repeatHour: request.repeat?.hour ?? 0,
+        repeatMinute: request.repeat?.minute ?? 0,
       });
     },
 
@@ -124,8 +145,6 @@ export const alarm = createAlarmService(NyaAlarm);
 
 /** The rest timer's alarm (one at a time: a new rest replaces it). */
 export const REST_ALARM_ID = 'rest-timer';
-/** Snooze on the rest alarm = 30 more seconds of rest. */
-export const REST_SNOOZE_SECONDS = 30;
 
 /** Rest-timer "notification ids" for alarms are prefixed so cancel() knows which kind it is. */
 const ALARM_PREFIX = 'alarm:';

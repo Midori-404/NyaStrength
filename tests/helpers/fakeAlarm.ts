@@ -8,6 +8,7 @@
  *     return { NyaAlarm: fake.native, __fake: fake };
  *   });
  */
+import { nextOccurrence } from '../../src/core/reminders/reminders';
 import type {
   AlarmChange,
   AlarmPermissions,
@@ -32,7 +33,11 @@ export function createFakeAlarm(options: { now?: () => number } = {}) {
     } as AlarmPermissions,
   };
   const emit = () => {
-    const change = { ringingId: state.ringing?.id ?? null, title: state.ringing?.title ?? null };
+    const change = {
+      ringingId: state.ringing?.id ?? null,
+      title: state.ringing?.title ?? null,
+      snoozeSeconds: state.ringing?.snoozeSeconds ?? 0,
+    };
     for (const l of [...listeners]) l(change);
   };
   const stopScheduled = () => {
@@ -50,6 +55,11 @@ export function createFakeAlarm(options: { now?: () => number } = {}) {
       defaultToneTitle: 'Morning Glory',
       isRinging: state.testRinging || state.ringing !== null,
     })),
+    getTonesAsync: jest.fn(async () => [
+      { uri: 'content://media/internal/audio/1', title: 'Argon', kind: 'alarm' as const },
+      { uri: 'content://media/internal/audio/2', title: 'Helium', kind: 'alarm' as const },
+      { uri: 'content://media/internal/audio/9', title: 'Pixel Ring', kind: 'ringtone' as const },
+    ]),
     startRingingAsync: jest.fn(async () => {
       state.testRinging = true;
     }),
@@ -61,10 +71,14 @@ export function createFakeAlarm(options: { now?: () => number } = {}) {
       const r = state.ringing;
       if (!r) return;
       if ((r.snoozeSeconds ?? 0) > 0) {
-        scheduled.set(r.id, {
+        // A weekly alarm keeps its schedule; its snooze is a separate one-off alarm.
+        const id = r.repeatWeekdays ? `${r.id}:snooze` : r.id;
+        scheduled.set(id, {
           ...r,
+          id,
           triggerAtMillis: now() + (r.snoozeSeconds ?? 0) * 1000,
           snoozed: true,
+          repeatWeekdays: 0,
         });
       }
       stopScheduled();
@@ -79,6 +93,7 @@ export function createFakeAlarm(options: { now?: () => number } = {}) {
     }),
     cancelAlarmAsync: jest.fn(async (id: string) => {
       scheduled.delete(id);
+      scheduled.delete(`${id}:snooze`);
       if (state.ringing?.id === id) stopScheduled();
     }),
     getScheduledAlarmsAsync: jest.fn(async () =>
@@ -105,6 +120,18 @@ export function createFakeAlarm(options: { now?: () => number } = {}) {
       const alarm = scheduled.get(id);
       if (!alarm) throw new Error(`No alarm ${id} scheduled`);
       scheduled.delete(id);
+      if (alarm.repeatWeekdays) {
+        // The phone sets a weekly alarm's next time itself.
+        const next = nextOccurrence(
+          {
+            weekdays: alarm.repeatWeekdays,
+            hour: alarm.repeatHour ?? 0,
+            minute: alarm.repeatMinute ?? 0,
+          },
+          Math.max(now(), alarm.triggerAtMillis),
+        );
+        if (next !== null) scheduled.set(id, { ...alarm, triggerAtMillis: next });
+      }
       state.ringing = alarm;
       emit();
     },

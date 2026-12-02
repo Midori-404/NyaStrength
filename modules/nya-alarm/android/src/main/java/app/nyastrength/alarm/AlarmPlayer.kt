@@ -31,8 +31,6 @@ object AlarmPlayer {
 
   /** 1 s on, 0.5 s off, repeating: the rhythm of an alarm clock / incoming call. */
   private val VIBRATION_TIMINGS = longArrayOf(0, 1000, 500)
-  /** Full strength on devices that can vary it. */
-  private val VIBRATION_AMPLITUDES = intArrayOf(0, 255, 0)
 
   private val main = Handler(Looper.getMainLooper())
   private var player: MediaPlayer? = null
@@ -56,6 +54,8 @@ object AlarmPlayer {
     vibrate: Boolean,
     volumePercent: Int?,
     timeoutSeconds: Int,
+    /** 1–255 on phones that can vary vibration strength. */
+    vibrationAmplitude: Int = 255,
     /** Called (on the main thread) when ringing stops because the timeout passed. */
     onTimeout: (() -> Unit)? = null
   ) {
@@ -65,7 +65,7 @@ object AlarmPlayer {
     if (volumePercent != null) raiseAlarmVolume(audio, volumePercent)
     requestFocus(audio)
     player = createPlayer(app, toneUri)?.also { it.start() }
-    if (vibrate) startVibration(app)
+    if (vibrate) startVibration(app, vibrationAmplitude.coerceIn(1, 255))
     isRinging = player != null || vibrating
     if (!isRinging) {
       // Nothing could play: put the volume and focus back as they were.
@@ -191,12 +191,12 @@ object AlarmPlayer {
     }
   }
 
-  private fun startVibration(context: Context) {
+  private fun startVibration(context: Context, amplitude: Int) {
     val v = vibrator(context) ?: return
     if (!v.hasVibrator()) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val effect = if (v.hasAmplitudeControl()) {
-        VibrationEffect.createWaveform(VIBRATION_TIMINGS, VIBRATION_AMPLITUDES, 0)
+        VibrationEffect.createWaveform(VIBRATION_TIMINGS, intArrayOf(0, amplitude, 0), 0)
       } else {
         VibrationEffect.createWaveform(VIBRATION_TIMINGS, 0)
       }

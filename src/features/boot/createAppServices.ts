@@ -44,6 +44,8 @@ export type AppServicesOptions = {
   isOnline?: () => Promise<boolean>;
   /** Local notifications for workout reminders (none in tests / on the web). */
   reminderScheduler?: ReminderScheduler;
+  /** Like reminderScheduler, for one that needs the repositories (reads alarm settings). */
+  makeReminderScheduler?: (repositories: Repositories) => ReminderScheduler;
 };
 
 /** Notifier used when none is supplied (tests, platforms without notifications). */
@@ -92,7 +94,9 @@ export async function createAppServices(
   });
   const reminders = createReminderService(
     repositories,
-    options.reminderScheduler ?? unavailableScheduler,
+    options.makeReminderScheduler?.(repositories) ??
+      options.reminderScheduler ??
+      unavailableScheduler,
   );
   return {
     gate,

@@ -5,7 +5,6 @@ import type { Repositories } from '@/data/repositories';
 import type { RestNotifier } from '@/features/workout/restTimerStore';
 import {
   REST_ALARM_ID,
-  REST_SNOOZE_SECONDS,
   alarm as deviceAlarm,
   alarmNotificationId,
   parseAlarmNotificationId,
@@ -53,7 +52,7 @@ export function createDeviceNotifier(repositories: Repositories, deps: Deps = {}
                 at: endsAt,
                 title: 'Rest is over',
                 body: 'Time for your next set.',
-                snoozeSeconds: REST_SNOOZE_SECONDS,
+                snoozeSeconds: settings.restSnoozeSeconds,
               },
               settings,
             )

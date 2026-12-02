@@ -25,6 +25,7 @@ async function setup(options: { alarmMode: boolean; native?: boolean } = { alarm
       ...DEFAULT_ALARM_SETTINGS,
       restTimer: true,
       volumePercent: 75,
+      restSnoozeSeconds: 60,
     });
   }
   const scheduledNotifications = new Map<string, number>();
@@ -54,7 +55,7 @@ describe('rest timer in alarm mode', () => {
         id: REST_ALARM_ID,
         triggerAtMillis: s.t.now() + 90_000,
         title: 'Rest is over',
-        snoozeSeconds: 30,
+        snoozeSeconds: 60,
         vibrate: true,
         volumePercent: 75,
       }),
@@ -84,7 +85,7 @@ describe('rest timer in alarm mode', () => {
     expect(s.fake.scheduled.has(REST_ALARM_ID)).toBe(true);
   });
 
-  it('Snooze shows as 30 more seconds of rest, whether the app was open or closed', async () => {
+  it('Snooze shows as more rest (60 s here), whether the app was open or closed', async () => {
     const s = await setup();
     await s.store.getState().start(60);
     s.t.advance(61_000);
@@ -93,7 +94,7 @@ describe('rest timer in alarm mode', () => {
     // App returns to the foreground (or hears the alarm stop): the rest runs again.
     await s.store.getState().reconcile();
     const state = s.store.getState().state;
-    expect(state).toMatchObject({ status: 'running', endsAt: s.t.now() + 30_000 });
+    expect(state).toMatchObject({ status: 'running', endsAt: s.t.now() + 60_000 });
 
     // Closed and reopened: the snoozed rest is restored, and Skip cancels the snoozed alarm.
     const reopened = s.make();

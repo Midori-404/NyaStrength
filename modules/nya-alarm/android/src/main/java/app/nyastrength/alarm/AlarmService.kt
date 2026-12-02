@@ -118,6 +118,10 @@ class AlarmService : Service() {
           finishRinging()
         } else {
           AlarmStore.remove(this, entry.id) // it fired; Snooze schedules a new one
+          // A weekly alarm (a workout reminder) sets its next time straight away.
+          entry.nextOccurrence(System.currentTimeMillis())?.let { next ->
+            AlarmScheduler.schedule(this, entry.copy(triggerAtMillis = next), allowInexact = true)
+          }
           ring(entry)
         }
       }
@@ -125,8 +129,11 @@ class AlarmService : Service() {
         val entry = AlarmRuntime.ringing
         if (entry != null && entry.snoozeSeconds > 0) {
           val next = entry.copy(
+            // A weekly alarm keeps its own schedule; its snooze is a separate one-off alarm.
+            id = AlarmScheduler.snoozeIdFor(entry),
             triggerAtMillis = System.currentTimeMillis() + entry.snoozeSeconds * 1000L,
-            snoozed = true
+            snoozed = true,
+            repeatWeekdays = 0
           )
           AlarmScheduler.schedule(this, next, allowInexact = true)
         }
@@ -146,6 +153,7 @@ class AlarmService : Service() {
       entry.vibrate,
       entry.volumePercent,
       entry.timeoutSeconds,
+      entry.vibrationAmplitude,
       onTimeout = {
         finishRinging()
         postNotice(this, "Missed: ${entry.title}", "The alarm rang for ${entry.timeoutSeconds / 60} min without being stopped.")

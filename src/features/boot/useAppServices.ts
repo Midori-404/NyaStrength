@@ -8,7 +8,11 @@ import { readCloudConfig } from '@/services/cloud/config';
 import { kvSessionStorage } from '@/services/cloud/kvSessionStorage';
 import { accountLinks } from '@/services/cloud/links';
 import { isOnline } from '@/services/network';
+import { readAlarmSettings } from '@/core/alarm/alarmSettings';
+import { createAlarmReminderScheduler } from '@/features/reminders/alarmReminderScheduler';
+import { alarm } from '@/services/alarm';
 import { createDeviceReminderScheduler } from '@/services/reminderNotifications';
+import { notificationPermission } from '@/services/restNotifications';
 import { createSupabaseCloud } from '@/services/cloud/supabaseCloud';
 import { createAppServices, type AppServices } from './createAppServices';
 import { createDeviceNotifier } from './deviceNotifier';
@@ -39,7 +43,13 @@ export function useAppServices(): BootState & { retry: () => void } {
                 createSupabaseCloud(cloudConfig, kvSessionStorage(repos.kv), accountLinks())
             : undefined,
           isOnline,
-          reminderScheduler: createDeviceReminderScheduler(),
+          makeReminderScheduler: (repos) =>
+            createAlarmReminderScheduler({
+              notifications: createDeviceReminderScheduler(),
+              alarm,
+              readSettings: () => readAlarmSettings(repos.kv),
+              askNotifications: () => notificationPermission(true, true),
+            }),
         }),
       )
       .then((created) => {

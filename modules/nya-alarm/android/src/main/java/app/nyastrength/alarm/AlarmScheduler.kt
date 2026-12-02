@@ -44,10 +44,16 @@ object AlarmScheduler {
     }
   }
 
+  /** Id of the one-off alarm Snooze creates: the same id, unless the alarm repeats weekly. */
+  fun snoozeIdFor(entry: AlarmEntry): String = if (entry.repeats) "${entry.id}:snooze" else entry.id
+
+  /** Cancels the alarm and any pending snooze of it. */
   fun cancel(context: Context, id: String) {
     val app = context.applicationContext
-    alarmManager(app).cancel(firePendingIntent(app, id))
-    AlarmStore.remove(app, id)
+    for (key in listOf(id, "$id:snooze")) {
+      alarmManager(app).cancel(firePendingIntent(app, key))
+      AlarmStore.remove(app, key)
+    }
   }
 
   /** After a reboot or an app update Android forgets alarms: set the saved ones again. */
@@ -56,13 +62,19 @@ object AlarmScheduler {
     val now = System.currentTimeMillis()
     val exact = canScheduleExact(app)
     for (entry in AlarmStore.all(app)) {
+      var due = entry
       if (entry.triggerAtMillis <= now) {
-        // Its time passed while the phone was off: ringing now would be confusing.
-        AlarmStore.remove(app, entry.id)
-        continue
+        val next = entry.nextOccurrence(now)
+        if (next == null) {
+          // Its time passed while the phone was off: ringing now would be confusing.
+          AlarmStore.remove(app, entry.id)
+          continue
+        }
+        due = entry.copy(triggerAtMillis = next) // weekly: skip to the next time
+        AlarmStore.put(app, due)
       }
       try {
-        set(app, entry, exact)
+        set(app, due, exact)
       } catch (e: SecurityException) {
         Log.w(TAG, "Could not reschedule ${entry.id}", e)
       }

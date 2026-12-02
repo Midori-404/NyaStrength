@@ -48,6 +48,7 @@ describe('alarm ringing banner', () => {
     const s = await setup();
     await s.scheduleRest(1_060_000);
     await act(async () => s.fake.fire(REST_ALARM_ID));
+    expect(screen.getByText('+30 s rest')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('alarm-ringing-snooze'));
     expect(screen.queryByTestId('alarm-ringing')).toBeNull();
     await expect(s.alarm.scheduledAt(REST_ALARM_ID)).resolves.toEqual({
@@ -72,5 +73,16 @@ describe('alarm ringing banner', () => {
       </SafeAreaProvider>,
     );
     expect(screen.queryByTestId('alarm-ringing')).toBeNull();
+  });
+
+  it('a reminder alarm shows its title and snooze length', async () => {
+    const s = await setup();
+    await s.alarm.schedule(
+      { id: 'reminder-1', at: 1_000_500, title: 'Time to train', body: '', snoozeSeconds: 600 },
+      DEFAULT_ALARM_SETTINGS,
+    );
+    await act(async () => s.fake.fire('reminder-1'));
+    expect(screen.getByText('Time to train')).toBeTruthy();
+    expect(screen.getByText('Snooze 10 min')).toBeTruthy();
   });
 });

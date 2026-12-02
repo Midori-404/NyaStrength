@@ -10,6 +10,8 @@ export type RingOptions = {
   /** Ringtone content URI; null = the phone's default alarm tone. */
   toneUri?: string | null;
   vibrate?: boolean;
+  /** Vibration strength 1–255 on phones that can vary it (default 255, the strongest). */
+  vibrationAmplitude?: number;
   /** Raise the alarm volume to this % of its maximum while ringing; null = leave it. */
   volumePercent?: number | null;
   /** Stops by itself after this many seconds (5–1800). */
@@ -36,11 +38,26 @@ export type AlarmSpec = RingOptions & {
   body?: string;
   /** 0 = no Snooze button. */
   snoozeSeconds?: number;
+  /**
+   * Weekly repeat: bit d = weekday d (0 = Sunday … 6 = Saturday) at repeatHour:repeatMinute,
+   * local time. The phone sets the next time itself after each ring. 0 = rings once.
+   */
+  repeatWeekdays?: number;
+  repeatHour?: number;
+  repeatMinute?: number;
 };
+
+/** A built-in phone sound for the tone picker. */
+export type AlarmTone = { uri: string; title: string; kind: 'alarm' | 'ringtone' };
 
 export type ScheduledAlarm = { id: string; triggerAtMillis: number; snoozed: boolean };
 
-export type AlarmChange = { ringingId: string | null; title: string | null };
+export type AlarmChange = {
+  ringingId: string | null;
+  title: string | null;
+  /** Snooze length of the ringing alarm (0 = no Snooze). */
+  snoozeSeconds: number;
+};
 
 export type AlarmPermissions = {
   exactAlarms: boolean;
@@ -53,6 +70,7 @@ export type AlarmSettingKind = 'exactAlarms' | 'fullScreen' | 'notifications' | 
 
 export type NyaAlarmModule = {
   getCapabilitiesAsync(): Promise<AlarmCapabilities>;
+  getTonesAsync(): Promise<AlarmTone[]>;
   startRingingAsync(options: RingOptions): Promise<void>;
   /** Stops a test, or the scheduled alarm ringing now. */
   stopRingingAsync(): Promise<void>;
