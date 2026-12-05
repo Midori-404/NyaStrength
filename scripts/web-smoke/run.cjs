@@ -75,14 +75,16 @@ function check(condition, message) {
     check(true, 'Workout, Progress and History tabs render');
 
     await page.getByRole('tab', { name: /Profile/ }).click();
+    await page.getByTestId('profile-about').click();
     await page.getByText('684', { exact: true }).waitFor({ timeout: 15000 });
-    check(true, 'Profile shows the 684 seeded exercises');
+    check(true, 'Profile → About shows the 684 seeded exercises');
 
+    await page.goto(`http://localhost:${PORT}/settings/units`, { waitUntil: 'networkidle' });
     await page.getByRole('radio', { name: 'Pounds (lb)' }).click();
     await page.waitForTimeout(500);
     for (let i = 0; i < 3; i++) {
       await page.reload({ waitUntil: 'networkidle' });
-      await page.getByText('Built-in exercises').waitFor({ timeout: 15000 });
+      await page.getByText('Default weight unit').waitFor({ timeout: 15000 });
       const lb = await page
         .getByRole('radio', { name: 'Pounds (lb)' })
         .getAttribute('aria-checked');
@@ -94,7 +96,7 @@ function check(condition, message) {
     await page.waitForTimeout(500);
 
     // ---- Phase 3: a full workout ----
-    await page.getByRole('tab', { name: /Home/ }).click();
+    await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'networkidle' });
     await page.getByTestId('home-start-empty').click();
     await page.getByTestId('active-workout').waitFor({ timeout: 15000 });
     check(true, 'starts an empty workout');
@@ -128,6 +130,9 @@ function check(condition, message) {
     );
     if (shots) await page.screenshot({ path: path.join(shots, 'workout.png') });
 
+    // Let the browser database finish saving (a reload in the same instant as completing a
+    // set can lose the write still in progress, on any storage).
+    await page.waitForTimeout(800);
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('exercise-card-Barbell Bench Press').waitFor({ timeout: 20000 });
     const after = page.getByTestId('set-row-0');
@@ -246,9 +251,10 @@ function check(condition, message) {
     check(true, 'Body weight can be logged');
 
     // ---- Phase 5: export, restore, reminders, account (no cloud configured in this build) ----
-    await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+    await page.goto(`http://localhost:${PORT}/settings/account`, { waitUntil: 'networkidle' });
     await page.getByText('Cloud backup is not set up in this build').waitFor({ timeout: 15000 });
-    check(true, 'Profile explains that cloud backup is not configured');
+    check(true, 'Account page explains that cloud backup is not configured');
+    await page.goto(`http://localhost:${PORT}/settings/data`, { waitUntil: 'networkidle' });
     const [csvDownload] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('export-workouts').click(),
@@ -280,7 +286,7 @@ function check(condition, message) {
       .getByTestId('confirm-ok')
       .click()
       .catch(() => {});
-    await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+    await page.goto(`http://localhost:${PORT}/settings/data`, { waitUntil: 'networkidle' });
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.getByTestId('restore-backup').click(),
@@ -300,7 +306,7 @@ function check(condition, message) {
     await page.goto(`http://localhost:${PORT}/reminders`, { waitUntil: 'networkidle' });
     await page.getByText(/set them up in the iOS or Android app/).waitFor({ timeout: 10000 });
     check(true, 'Reminders screen explains they are phone notifications');
-    await page.goto(`http://localhost:${PORT}/profile`, { waitUntil: 'networkidle' });
+    await page.goto(`http://localhost:${PORT}/settings/data`, { waitUntil: 'networkidle' });
     await page.getByTestId('data-card').waitFor({ timeout: 10000 });
     if (shots) await page.screenshot({ path: path.join(shots, 'profile-p5.png'), fullPage: true });
 

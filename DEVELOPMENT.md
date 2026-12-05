@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Alarm sound and vibration: Phase C of 4 is complete** (Android: choose the alarm tone, vibration strength, how long it rings and the snooze lengths; workout reminders can ring as alarms too). It needs the Android APK from GitHub; please run [checklist sections H, I and J](#full-device-checklist). Phase D (iPhone) is paused by your choice until you have an Apple Developer account; iPhones keep the existing notifications. The six original phases are all built.
+**Screen clean-up is complete** (your request: less clutter on every screen, previewed and approved as before/after mock-ups). Every main screen now has one main action, settings live on their own pages, and long lists are grouped or folded. Please run [checklist section K](#full-device-checklist) on your phone. Alarm Phases A–C are complete and awaiting your test (sections H–J); Phase D (iPhone) is paused by your choice.
 
 | Alarm phase                                                                        | Status                          |
 | ---------------------------------------------------------------------------------- | ------------------------------- |
@@ -161,7 +161,7 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 1. The new **cat-and-barbell icon** shows on the home screen of a build (Expo Go shows its own icon); the splash shows the mark on near-black.
 2. Home greets you, shows "No workouts yet" and a **Start empty workout** button. All five tabs open.
-3. Profile → **Units**: switch to pounds and back; weights everywhere follow.
+3. Profile → **Units & formulas**: switch to pounds and back; weights everywhere follow.
 
 **B. Exercise library and routines**
 
@@ -184,8 +184,8 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 14. History: search, filter by exercise, **Calendar** view. Open a workout → **Edit**: change a weight, add or delete a set, **Done**; totals and records update. **⋯ → Change date and time** opens a calendar with hour and minute (future times can't be chosen), then the duration.
 15. Progress: change the range, touch a chart, switch a chart to its table (long tables show "Show 30 more"). The **sliders icon** hides and reorders sections and remembers it.
 16. Home → **This week** opens the week overview; the arrows browse earlier weeks.
-17. Profile → **Body measurements** → log body weight twice: a trend chart appears; an entry's menu → **Change date** uses the same calendar picker.
-18. Profile → **Records & badges**: "First workout" is earned.
+17. Progress → body icon (**Body measurements**) → log body weight twice: a trend chart appears; an entry's menu → **Change date** uses the same calendar picker.
+18. Progress → trophy icon (**Records & badges**): "First workout" is earned.
 
 **E. Accounts and sync** (needs Supabase set up)
 
@@ -199,8 +199,8 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 **F. Export, restore, reminders**
 
-26. Profile → **Export & backup**: the workouts CSV opens in a spreadsheet; **Back up everything** saves a JSON file; **Restore from backup** with that file replaces the device's data after confirmation.
-27. Profile → **Workout reminders** → add one for a few minutes ahead: the notification arrives with the app closed. Turning it off cancels it.
+26. Profile → **Data & backup**: the workouts CSV opens in a spreadsheet; **Back up everything** saves a JSON file; **Restore from backup** with that file replaces the device's data after confirmation.
+27. Profile → **Alerts** → **Workout reminders** → add one for a few minutes ahead: the notification arrives with the app closed. Turning it off cancels it.
 
 **G. Accessibility and resilience (Phase 6)**
 
@@ -211,7 +211,7 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 **H. Alarm sound and vibration (alarm Phase A — Android APK from GitHub, not Expo Go)**
 
-32. Profile → **Alarm sound & vibration**: it shows your phone's alarm tone name, the current alarm volume ("7 of 15") and the vibration description.
+32. Profile → **Alerts** → **Alarm sound & vibration**: rows **Sound**, **Vibration** and **Snooze & duration** summarise the settings; **Sound** shows the current alarm volume ("now 7 of 15").
 33. Put the phone on **silent / vibrate**, then tap **Test alarm**: the alarm tone plays at alarm volume and repeats; the phone vibrates in strong one-second pulses.
 34. Tap **Stop**: sound and vibration stop at once; the phone's alarm volume is back where it was.
 35. Volume **100%** with the phone's alarm volume turned low: the test plays loud; after Stop the alarm volume is low again. **Phone** leaves the volume alone.
@@ -221,7 +221,7 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 **I. Rest timer as an alarm (alarm Phase B — Android APK)**
 
-39. Profile → **Alarm sound & vibration** → turn on **Rest timer** (allow notifications if asked). If a **Phone settings** list appears, tap **Allow** on each row, change the setting, come back: the row disappears.
+39. Profile → **Alerts** → **Alarm sound & vibration** → turn on **Rest timer** (allow notifications if asked). If a **Phone settings** list appears, tap **Allow** on each row, change the setting, come back: the row disappears.
 40. Start a workout, complete a set with a **30 s** rest, **lock the phone** and wait: the screen turns on with the alarm screen (time, "Rest is over", **Snooze 30 s** and **Stop**), the tone rings on the alarm volume and the phone vibrates, also on silent.
 41. Tap **Stop** on the lock screen: silence at once, the screen goes back to the lock screen without unlocking.
 42. Repeat, tap **Snooze 30 s**: silence; it rings again 30 s later. Open the app: the rest timer shows the snoozed rest counting down.
@@ -235,17 +235,43 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 **J. Alarm controls and reminders as alarms (alarm Phase C — Android APK)**
 
-50. **Alarm tone** → the list shows your phone's alarm sounds and ringtones. Tap one: it plays for 8 s at the alarm volume and gets a tick; tap it again to stop. Back on the alarm screen the row shows its name; **Test alarm** and the next rest alarm use it. **Phone default** goes back to the system alarm.
-51. **Vibration strength** Gentle / Medium / Strong: **Test alarm** vibrates noticeably weaker on Gentle. (Hidden on phones with one vibration strength, and while Vibrate is off.)
-52. **Stop ringing after** 1 min, then leave a rest alarm ringing: it stops after a minute and leaves a "Missed" notification.
-53. **Snooze → Rest timer** 1 min: a rest alarm's Snooze button says **Snooze 1 min**, the in-app card **+1 min rest**, and the timer then shows a minute.
-54. Turn on **Workout reminders** (here, or via Profile → Workout reminders → **Ring like an alarm clock**), add a reminder 2 minutes ahead and lock the phone: it rings like an alarm clock with "Time to train" and **Snooze 10 min** / **Stop**.
-55. **Snooze** it: it rings again 10 minutes later. The reminder is still set for its next day (Profile → Workout reminders shows "next …").
+50. **Sound** → the tone list shows your phone's alarm sounds and ringtones. Tap one: it plays for 8 s at the alarm volume and gets a tick; tap it again to stop. Back on the alarm screen the row shows its name; **Test alarm** and the next rest alarm use it. **Phone default** goes back to the system alarm.
+51. **Vibration** → strength Gentle / Medium / Strong: **Test alarm** vibrates noticeably weaker on Gentle. (Hidden on phones with one vibration strength, and while Vibrate is off.)
+52. **Snooze & duration** → **Stop ringing after** 1 min, then leave a rest alarm ringing: it stops after a minute and leaves a "Missed" notification.
+53. **Snooze & duration** → rest timer snooze 1 min: a rest alarm's Snooze button says **Snooze 1 min**, the in-app card **+1 min rest**, and the timer then shows a minute.
+54. Turn on **Workout reminders** (here, or via Profile → Alerts → Workout reminders → **Ring like an alarm clock**), add a reminder 2 minutes ahead and lock the phone: it rings like an alarm clock with "Time to train" and **Snooze 10 min** / **Stop**.
+55. **Snooze** it: it rings again 10 minutes later. The reminder is still set for its next day (Workout reminders shows "next …").
 56. Turn the reminder **off** while a snooze is pending: nothing rings. Turn **Workout reminders** (alarm) off: reminders come back as ordinary notifications.
+
+**K. Screen clean-up**
+
+57. **Home**: one bright button, **Start (your next routine)**; **Empty workout** and **Other routines** below it; the week; the latest record. No Recent workouts or Tools.
+58. **Workout tab**: routines are compact rows with a ▶ button and a **Next** tag on the one due; tap a row to edit, ⋯ or long-press for more.
+59. **Live workout**: the suggestion sits next to the rest time (✨ 87.5 kg × 5, tap for options). Rename, pause, note and cancel are in ⋯ at the top; a **Paused · tap to resume** chip shows when paused. The bottom only has **Add exercises**. No RIR column unless you switch it on (Profile → Workout).
+60. **Profile**: seven short rows; each opens its own page (Account & sync, Units & formulas, Workout, Alerts, Equipment, Data & backup, About with the version).
+61. **Profile → Workout**: change the rep range for new exercises and the target reps in reserve; tap several switches quickly: all changes stick.
+62. **History**: month headings with counts; two-line rows; 🔍 opens search, dates and exercise filter (rows then list their exercises); the calendar icon switches view.
+63. **Progress**: summary, volume per week and exercise progress (one chart, switch Heaviest / Est. 1RM / Volume); "5 more charts hidden · Customize"; ranges 1M · 3M · 1Y · All · Custom; body and trophy icons open Body measurements and Records.
+64. **Records & badges**: earned badges in one strip (**See all** for the full grid); one row per exercise with its best.
+65. **Exercise detail**: tabs Overview / History / Records; a shorter photo; four stats.
+66. **Routine editor**: saved exercises fold to one line ("1 warm-up + 3 sets × 5–8 @ 85 kg · rest 3 min"); tap to edit; **Add note** instead of empty note boxes.
+67. **New exercise**: name, then three rows (muscle, equipment, how it's logged) that open a list; **More details (optional)** for the rest.
+68. **Alarm sound & vibration** (Android): two switches, three rows (Sound, Vibration, Snooze & duration) and Test alarm.
 
 ---
 
 ## Completed features
+
+### Screen clean-up (your request)
+
+Previewed as before/after mock-ups first (published preview page), then built screen by screen:
+
+- **One main action per screen.** Home offers your next routine; the Workout tab lists routines as compact rows with ▶; the live workout keeps only Finish in the header (the rest in ⋯) and Add exercises at the bottom.
+- **Settings on their own pages.** Profile is a hub of seven rows, each with a summary of what is set. The Workout page also exposes two settings that were stored but never editable: the rep range for new exercises and the target reps in reserve. Body measurements and Records open from the Progress header.
+- **Less on screen at once.** History: month headings, two-line rows, search and filters behind 🔍. Progress: three sections by default (the rest in Customize); one switchable exercise chart instead of three. Records: one row per exercise. Exercise detail: Overview / History / Records tabs. Routine editor: folded exercises, notes on request. New exercise: essentials first. Alarm settings: three summary rows with their own pages. Body measurements: 10 entries at a time.
+- **RIR off by default** for new installs (existing profiles keep their choice).
+- **Kept as they were:** plate calculator, workout detail, body measurements list, week overview, sign-in (already clear). Not done from the review: an exercise-library filter sheet and a time picker for reminders (both lower value; can follow).
+- **Bug fixed on the way:** changing two settings quickly could undo the first change (each save wrote the whole settings object it started from). Alarm settings are now saved change by change; training preferences are merged in the database (regression tests).
 
 ### Alarm sound and vibration — Phase C (controls, reminders as alarms)
 
@@ -280,7 +306,7 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 
 Gyms differ: some have kg plates, some lb, many mix kg dumbbells with lb plates.
 
-- **Each workout has its own unit.** It starts as your default (Profile → **Default weight unit**). Tap the **kg / lb** button at the top of a workout to switch that workout. Every weight in it switches: sets, "previous", suggestions, plate calculator.
+- **Each workout has its own unit.** It starts as your default (Profile → Units & formulas → **Default weight unit**). Tap the **kg / lb** button at the top of a workout to switch that workout. Every weight in it switches: sets, "previous", suggestions, plate calculator.
 - **One weight in the other unit:** the keypad has a **kg | lb** switch. Type `225` with **lb** selected in a kg workout and it shows `= 102.06 kg`, storing exactly 102.05828325 kg. An untouched value is converted when you switch (100 kg → 220.46 lb); digits you already typed keep their number in the new unit ("that 45 was lb").
 - **Nothing is ever rounded away:** weights are stored in kg at full precision, and opening, switching and closing a cell without typing never rewrites it (this also fixed a latent rounding issue).
 - **History and summaries show each workout in its own unit**; a past workout's ⋯ menu can switch it. Totals, charts and body measurements use your default unit.
@@ -394,7 +420,7 @@ Further verification:
 
 ### Found during the alarm work
 
-- **A rest timer could be lost right after completing a set:** the timer was saved only after its notification (or alarm) was scheduled, so an app killed, or a web page reloaded, in that moment came back without the rest. It is now saved first (regression test in `restTimerStore.test.ts`; this was also the cause of an occasional web smoke-test failure).
+- **A rest timer could be lost right after completing a set:** the timer was saved only after its notification (or alarm) was scheduled, so an app killed, or a web page reloaded, in that moment came back without the rest. It is now saved first (regression test in `restTimerStore.test.ts`). The web smoke test still reloaded within a few milliseconds of completing a set, which can lose the write in progress on any storage; it now waits half a second first.
 - **A snoozed rest alarm could be cancelled by reopening the app:** an expired timer cleaned up its delivered alert by id, and a snoozed rest alarm reuses that id. Expired alerts are no longer cancelled (tested in `deviceNotifier.test.ts`).
 
 ### Found while adding per-workout units
