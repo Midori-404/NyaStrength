@@ -32,6 +32,8 @@ export default function RoutineBuilderScreen() {
   const profile = useProfile();
   const draft = useRoutineDraft((s) => s.draft);
   const dirty = useRoutineDraft((s) => s.dirty);
+  const savedKeys = useRoutineDraft((s) => s.savedKeys);
+  const [routineNoteOpen, setRoutineNoteOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const loadedFor = useRef<string | null>(null);
@@ -200,6 +202,8 @@ export default function RoutineBuilderScreen() {
             count={draft.exercises.length}
             unit={unit}
             defaultRestSeconds={defaultRest}
+            showRir={profile.data?.trainingPrefs.showRir ?? false}
+            defaultExpanded={!savedKeys.has(e.key)}
             supersetLabel={
               label
                 ? `${BLOCK_KIND_LABELS[blockKind(label.size)]} ${label.letter}${label.index + 1}`
@@ -215,13 +219,23 @@ export default function RoutineBuilderScreen() {
         testID="routine-add-exercises"
       />
 
-      <TextField
-        label="Routine notes (optional)"
-        value={draft.notes ?? ''}
-        onChangeText={(v) => useRoutineDraft.getState().setFields({ notes: v || null })}
-        multiline
-        maxLength={2000}
-      />
+      {routineNoteOpen || draft.notes ? (
+        <TextField
+          label="Routine notes"
+          value={draft.notes ?? ''}
+          onChangeText={(v) => useRoutineDraft.getState().setFields({ notes: v || null })}
+          multiline
+          maxLength={2000}
+          autoFocus={routineNoteOpen && !draft.notes}
+        />
+      ) : (
+        <Button
+          label="Add routine note"
+          variant="ghost"
+          onPress={() => setRoutineNoteOpen(true)}
+          testID="routine-add-routine-note"
+        />
+      )}
     </Screen>
   );
 }

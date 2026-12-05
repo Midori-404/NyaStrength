@@ -38,6 +38,8 @@ type PickedExercise = { id: string; name: string; equipment: Equipment; loadType
 type State = {
   draft: Draft | null;
   dirty: boolean;
+  /** Exercises the routine had when opened (shown folded; ones added since open unfolded). */
+  savedKeys: ReadonlySet<string>;
   load(detail: TemplateDetail | null, programId?: string | null): void;
   reset(): void;
   setFields(patch: Partial<Pick<Draft, 'name' | 'programId' | 'dayLabel' | 'notes'>>): void;
@@ -82,9 +84,11 @@ export const useRoutineDraft = create<State>((set, get) => {
   return {
     draft: null,
     dirty: false,
+    savedKeys: new Set(),
     load(detail, programId = null) {
       set({
         dirty: false,
+        savedKeys: new Set(detail?.exercises.map((e) => e.id) ?? []),
         draft: detail
           ? {
               id: detail.id,
@@ -108,7 +112,7 @@ export const useRoutineDraft = create<State>((set, get) => {
           : { name: '', programId, dayLabel: null, notes: null, exercises: [] },
       });
     },
-    reset: () => set({ draft: null, dirty: false }),
+    reset: () => set({ draft: null, dirty: false, savedKeys: new Set() }),
     setFields: (patch) => edit((d) => ({ ...d, ...patch })),
     addExercises: (items, defaults = { repsMin: 8, repsMax: 12, sets: 3 }) =>
       editExercises((list) => [
