@@ -1,8 +1,7 @@
 import { format } from 'date-fns';
 import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
-import { formatDurationLong } from '@/core/session/session';
-import { formatVolume } from '@/core/units/units';
 import { useRepositories } from '@/data/RepositoryProvider';
 import { useRecentRecords } from '@/data/queries/history';
 import { useProfile } from '@/data/queries/profile';
@@ -10,26 +9,24 @@ import { useTemplates } from '@/data/queries/routines';
 import { useActiveSession, useRecentSessions } from '@/data/queries/sessions';
 import { SyncBadge } from '@/features/account/SyncBadge';
 import { WeekActivity } from '@/features/home/WeekActivity';
-import { RecordRow } from '@/features/records/RecordRow';
+import { formatRecordValue } from '@/features/records/format';
+import { nextRoutine } from '@/features/routines/nextRoutine';
 import { ActiveWorkoutCard } from '@/features/workout/ActiveWorkoutCard';
 import { startWorkout } from '@/features/workout/startWorkout';
 import { greetingFor } from '@/lib/dates';
-import { Button, Card, EmptyState, ListRow, Screen, SectionHeader } from '@/ui';
+import { Button, Card, EmptyState, ListRow, Screen, Tag, Text, spacing } from '@/ui';
 
 export default function HomeScreen() {
   const now = new Date();
   const repos = useRepositories();
   const profile = useProfile();
   const unit = profile.data?.unitSystem ?? 'kg';
-  const records = useRecentRecords(3);
+  const records = useRecentRecords(1);
   const active = useActiveSession();
   const templates = useTemplates();
-  const recent = useRecentSessions(3);
-
-  // Routines done longest ago (or never) first: a simple "what's next" for a rotating split.
-  const quickStart = [...(templates.data ?? [])]
-    .sort((a, b) => (a.lastPerformedAt ?? 0) - (b.lastPerformedAt ?? 0))
-    .slice(0, 3);
+  const recent = useRecentSessions(1);
+  const next = nextRoutine(templates.data ?? []);
+  const latest = records.data?.[0];
 
   return (
     <Screen
@@ -40,6 +37,47 @@ export default function HomeScreen() {
     >
       {active.data ? (
         <ActiveWorkoutCard session={active.data} />
+      ) : next ? (
+        <Card style={styles.next} testID="home-next">
+          <View style={styles.nextLine}>
+            <Text variant="caption" tone="secondary">
+              Up next
+            </Text>
+            {next.dayLabel ? <Tag label={next.dayLabel} tone="accent" /> : null}
+          </View>
+          <View>
+            <Text variant="heading" numberOfLines={1}>
+              {next.name}
+            </Text>
+            <Text variant="bodySmall" tone="secondary">
+              {next.exerciseCount} exercise{next.exerciseCount === 1 ? '' : 's'} ·{' '}
+              {next.lastPerformedAt
+                ? `last done ${format(next.lastPerformedAt, 'd MMM')}`
+                : 'not done yet'}
+            </Text>
+          </View>
+          <Button
+            label={`Start ${next.name}`}
+            size="lg"
+            fullWidth
+            onPress={() => startWorkout(repos, { templateId: next.id })}
+            testID="home-start-next"
+          />
+          <View style={styles.links}>
+            <Button
+              label="Empty workout"
+              variant="ghost"
+              onPress={() => startWorkout(repos)}
+              testID="home-start-empty"
+            />
+            <Button
+              label="Other routines"
+              variant="ghost"
+              onPress={() => router.navigate('/workout')}
+              testID="home-other-routines"
+            />
+          </View>
+        </Card>
       ) : (
         <Button
           label="Start empty workout"
@@ -52,83 +90,32 @@ export default function HomeScreen() {
 
       <WeekActivity unit={unit} weekStartsOn={profile.data?.weekStartsOn ?? 1} />
 
-      {!active.data && quickStart.length > 0 ? (
-        <>
-          <SectionHeader title="Up next" />
-          <Card padded={false}>
-            {quickStart.map((t, i) => (
-              <ListRow
-                key={t.id}
-                title={t.name}
-                subtitle={
-                  t.lastPerformedAt
-                    ? `Last done ${format(t.lastPerformedAt, 'd MMM')}`
-                    : `${t.exerciseCount} exercises · not done yet`
-                }
-                onPress={() => startWorkout(repos, { templateId: t.id })}
-                divider={i < quickStart.length - 1}
-                testID={`quick-start-${t.name}`}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
-
-      {records.data && records.data.length > 0 ? (
-        <>
-          <SectionHeader
-            title="Recent records"
-            right={<Button label="All" variant="ghost" onPress={() => router.push('/records')} />}
-          />
-          <Card>
-            {records.data.map((r, i) => (
-              <RecordRow
-                key={r.id}
-                record={r}
-                unit={unit}
-                divider={i < records.data!.length - 1}
-                onPress={() => router.push(`/exercises/${r.exerciseId}`)}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
-
-      <SectionHeader title="Recent workouts" />
-      {recent.data && recent.data.length > 0 ? (
+      {latest ? (
         <Card padded={false}>
-          {recent.data.map((s, i) => (
-            <ListRow
-              key={s.id}
-              title={s.name}
-              subtitle={`${format(s.startedAt, 'EEE d MMM')} · ${formatDurationLong(s.durationMs)} · ${formatVolume(s.totalVolumeKg, unit)} ${unit}`}
-              onPress={() => router.push({ pathname: '/history/[id]', params: { id: s.id } })}
-              divider={i < recent.data.length - 1}
-            />
-          ))}
+          <ListRow
+            title="Latest record"
+            subtitle={`${latest.exerciseName} · ${format(latest.achievedAt, 'd MMM')}`}
+            value={formatRecordValue(latest, unit)}
+            onPress={() => router.push('/records')}
+            divider={false}
+            testID="home-latest-record"
+          />
         </Card>
-      ) : recent.isSuccess ? (
+      ) : null}
+
+      {recent.isSuccess && recent.data.length === 0 && !active.data ? (
         <EmptyState
           icon="barbell-outline"
           title="No workouts yet"
-          message="Finished workouts appear here."
+          message="Start one above. Finished workouts appear in History."
         />
       ) : null}
-
-      <SectionHeader title="Tools" />
-      <Card padded={false}>
-        <ListRow
-          title="Plate calculator"
-          subtitle="What to load on each side of the bar"
-          onPress={() => router.push('/tools/plates')}
-        />
-        <ListRow
-          title="Exercise library"
-          subtitle="684 exercises, plus your own"
-          onPress={() => router.push('/exercises')}
-          divider={false}
-        />
-      </Card>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  next: { gap: spacing.md },
+  nextLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  links: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing.sm },
+});

@@ -6,11 +6,13 @@ import { useRepositories } from '@/data/RepositoryProvider';
 import { usePrograms, useTemplates } from '@/data/queries/routines';
 import { useActiveSession } from '@/data/queries/sessions';
 import { createProgramFlow, programMenu } from '@/features/routines/programDialogs';
+import { nextRoutine } from '@/features/routines/nextRoutine';
 import { RoutineCard } from '@/features/routines/RoutineCard';
 import { ActiveWorkoutCard } from '@/features/workout/ActiveWorkoutCard';
 import { startWorkout } from '@/features/workout/startWorkout';
 import {
   Button,
+  Card,
   EmptyState,
   IconButton,
   Screen,
@@ -27,6 +29,7 @@ export default function WorkoutScreen() {
   const templates = useTemplates();
   const programList = programs.data ?? [];
   const routineList = templates.data ?? [];
+  const next = nextRoutine(routineList);
   const ungrouped = routineList.filter(
     (r) => !r.programId || !programList.some((p) => p.id === r.programId),
   );
@@ -68,6 +71,7 @@ export default function WorkoutScreen() {
       ) : (
         <Button
           label="Start empty workout"
+          variant="secondary"
           size="lg"
           onPress={() => startWorkout(repos)}
           fullWidth
@@ -122,7 +126,17 @@ export default function WorkoutScreen() {
                 No routines in this program yet.
               </Text>
             ) : (
-              items.map((r) => <RoutineCard key={r.id} routine={r} programs={programList} />)
+              <Card padded={false}>
+                {items.map((r, i) => (
+                  <RoutineCard
+                    key={r.id}
+                    routine={r}
+                    programs={programList}
+                    isNext={!active.data && r.id === next?.id}
+                    last={i === items.length - 1}
+                  />
+                ))}
+              </Card>
             )}
           </View>
         );
@@ -131,9 +145,17 @@ export default function WorkoutScreen() {
       {ungrouped.length > 0 ? (
         <View style={styles.group}>
           {programList.length > 0 ? <Text variant="title">Other routines</Text> : null}
-          {ungrouped.map((r) => (
-            <RoutineCard key={r.id} routine={r} programs={programList} />
-          ))}
+          <Card padded={false}>
+            {ungrouped.map((r, i) => (
+              <RoutineCard
+                key={r.id}
+                routine={r}
+                programs={programList}
+                isNext={!active.data && r.id === next?.id}
+                last={i === ungrouped.length - 1}
+              />
+            ))}
+          </Card>
         </View>
       ) : null}
     </Screen>
@@ -142,7 +164,7 @@ export default function WorkoutScreen() {
 
 const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row' },
-  group: { gap: spacing.md },
+  group: { gap: spacing.sm },
   programHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   flex: { flex: 1 },
 });

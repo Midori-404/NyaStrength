@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatDistanceToNowStrict } from 'date-fns';
 import { router } from 'expo-router';
 import { memo } from 'react';
@@ -6,14 +7,21 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRepositories } from '@/data/RepositoryProvider';
 import type { ProgramView, TemplateSummary } from '@/data/repositories/routineRepository';
 import { startWorkout } from '@/features/workout/startWorkout';
-import { Button, IconButton, Text, colors, dialogs, radius, spacing, toast } from '@/ui';
+import { IconButton, Tag, Text, colors, dialogs, fonts, spacing, toast } from '@/ui';
 
+/** One routine as a compact row: tap to edit, ▶ to start, ⋯ (or long-press) for more. */
 export const RoutineCard = memo(function RoutineCard({
   routine,
   programs,
+  isNext = false,
+  last = false,
 }: {
   routine: TemplateSummary;
   programs: ProgramView[];
+  /** The routine due next (see nextRoutine). */
+  isNext?: boolean;
+  /** No divider below the last row of a list. */
+  last?: boolean;
 }) {
   const repos = useRepositories();
 
@@ -76,61 +84,76 @@ export const RoutineCard = memo(function RoutineCard({
       ],
     });
 
+  const meta = [
+    routine.dayLabel,
+    `${routine.exerciseCount} exercise${routine.exerciseCount === 1 ? '' : 's'}`,
+    routine.lastPerformedAt
+      ? formatDistanceToNowStrict(routine.lastPerformedAt, { addSuffix: true })
+      : 'not done yet',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <Pressable
       role="button"
       aria-label={`Edit ${routine.name}`}
       onPress={() => router.push(`/routines/${routine.id}`)}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      onLongPress={menu}
+      style={({ pressed }) => [styles.row, !last && styles.divider, pressed && styles.pressed]}
       testID={`routine-${routine.name}`}
     >
-      <View style={styles.top}>
-        <View style={styles.texts}>
-          <Text variant="title" numberOfLines={1}>
+      <View style={styles.texts}>
+        <View style={styles.titleLine}>
+          <Text variant="body" numberOfLines={1} style={styles.name}>
             {routine.name}
           </Text>
-          <Text variant="caption" tone="tertiary">
-            {[
-              routine.dayLabel,
-              `${routine.exerciseCount} exercise${routine.exerciseCount === 1 ? '' : 's'}`,
-              routine.lastPerformedAt
-                ? `last done ${formatDistanceToNowStrict(routine.lastPerformedAt, { addSuffix: true })}`
-                : 'not done yet',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
+          {isNext ? <Tag label="Next" tone="accent" /> : null}
         </View>
-        <IconButton
-          icon="ellipsis-horizontal"
-          accessibilityLabel={`${routine.name} options`}
-          onPress={menu}
-        />
-      </View>
-      {routine.exerciseNames.length ? (
-        <Text variant="bodySmall" tone="secondary" numberOfLines={2}>
-          {routine.exerciseNames.join(', ')}
+        <Text variant="caption" tone="tertiary" numberOfLines={1}>
+          {meta}
         </Text>
-      ) : null}
-      <Button
-        label="Start workout"
-        onPress={() => startWorkout(repos, { templateId: routine.id })}
-        testID={`start-${routine.name}`}
+      </View>
+      <IconButton
+        icon="ellipsis-horizontal"
+        accessibilityLabel={`${routine.name} options`}
+        onPress={menu}
       />
+      <Pressable
+        role="button"
+        aria-label={`Start ${routine.name}`}
+        onPress={() => startWorkout(repos, { templateId: routine.id })}
+        hitSlop={6}
+        style={({ pressed }) => [styles.play, pressed && styles.pressed]}
+        testID={`start-${routine.name}`}
+      >
+        <Ionicons name="play" size={16} color={colors.onAccent} />
+      </Pressable>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.sm,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 64,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md,
   },
-  pressed: { opacity: 0.85 },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  texts: { flex: 1, gap: spacing.xxs },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  pressed: { opacity: 0.7 },
+  texts: { flex: 1, gap: 2 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  name: { flexShrink: 1, fontFamily: fonts.medium },
+  play: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });
