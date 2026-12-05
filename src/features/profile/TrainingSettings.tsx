@@ -97,29 +97,34 @@ export function WorkoutSettings() {
           onChange={(v) => save({ suggestionsEnabled: v })}
           testID="suggestions-switch"
         />
-        <View style={styles.block}>
-          <Text>Rep range for new exercises</Text>
-          <View style={styles.range}>
-            <Stepper
-              label="Lowest reps"
-              value={range.min}
-              step={1}
-              min={1}
-              max={range.max}
-              onChange={(v) => setPref({ defaultRepRange: { min: v, max: range.max } })}
-              testID="rep-range-min"
-            />
-            <Text tone="tertiary">–</Text>
-            <Stepper
-              label="Highest reps"
-              value={range.max}
-              step={1}
-              min={range.min}
-              max={30}
-              onChange={(v) => setPref({ defaultRepRange: { min: range.min, max: v } })}
-              testID="rep-range-max"
-            />
+        <View style={[styles.rest, styles.top]}>
+          <View style={styles.flex}>
+            <Text>Fewest reps</Text>
+            <Text variant="bodySmall" tone="secondary">
+              Target range for new exercises
+            </Text>
           </View>
+          <Stepper
+            label="Lowest reps"
+            value={range.min}
+            step={1}
+            min={1}
+            max={range.max}
+            onChange={(v) => setPref({ defaultRepRange: { min: v, max: range.max } })}
+            testID="rep-range-min"
+          />
+        </View>
+        <View style={[styles.rest, styles.top]}>
+          <Text style={styles.flex}>Most reps</Text>
+          <Stepper
+            label="Highest reps"
+            value={range.max}
+            step={1}
+            min={range.min}
+            max={30}
+            onChange={(v) => setPref({ defaultRepRange: { min: range.min, max: v } })}
+            testID="rep-range-max"
+          />
         </View>
         <View style={[styles.rest, styles.top]}>
           <View style={styles.flex}>
@@ -218,7 +223,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   flex: { flex: 1, gap: 2 },
-  range: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   top: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   first: { borderTopWidth: 0 },
 });

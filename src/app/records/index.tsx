@@ -27,13 +27,26 @@ import {
 } from '@/ui';
 
 /** One badge tile: gold when earned, a lock and the goal when not. */
-function Badge({ badgeKey, achievedAt }: { badgeKey: string; achievedAt: number | null }) {
+function Badge({
+  badgeKey,
+  achievedAt,
+  inStrip = false,
+}: {
+  badgeKey: string;
+  achievedAt: number | null;
+  /** In the horizontal strip: a fixed-width tile (in the grid: a third of the row). */
+  inStrip?: boolean;
+}) {
   const b = BADGES.find((x) => x.key === badgeKey)!;
   const info = badgeInfo(b.key)!;
   const got = achievedAt !== null;
   return (
     <View
-      style={[styles.badge, got ? styles.badgeEarned : styles.badgeLocked]}
+      style={[
+        styles.badge,
+        inStrip ? styles.badgeInStrip : styles.badgeInGrid,
+        got ? styles.badgeEarned : styles.badgeLocked,
+      ]}
       accessible
       aria-label={`${b.title}: ${got ? `earned ${format(achievedAt, 'd MMMM yyyy')}` : `not yet earned. ${b.description}`}`}
       testID={`badge-${b.key}`}
@@ -94,9 +107,12 @@ export default function RecordsScreen() {
           testID="badges-strip"
         >
           {earnedList.map((b) => (
-            <View key={b.key} style={styles.stripItem}>
-              <Badge badgeKey={b.key} achievedAt={earned.get(b.key)!.achievedAt} />
-            </View>
+            <Badge
+              key={b.key}
+              badgeKey={b.key}
+              achievedAt={earned.get(b.key)!.achievedAt}
+              inStrip
+            />
           ))}
         </ScrollView>
       ) : (
@@ -145,8 +161,6 @@ export default function RecordsScreen() {
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   badge: {
-    width: '31%',
-    flexGrow: 1,
     borderRadius: radius.md,
     padding: spacing.md,
     alignItems: 'center',
@@ -156,5 +170,6 @@ const styles = StyleSheet.create({
   badgeEarned: { backgroundColor: 'rgba(242, 193, 78, 0.08)', borderColor: colors.prGold },
   badgeLocked: { backgroundColor: colors.surface, borderColor: colors.border, opacity: 0.7 },
   strip: { gap: spacing.sm },
-  stripItem: { width: 104 },
+  badgeInGrid: { width: '31%', flexGrow: 1 },
+  badgeInStrip: { width: 112 },
 });
