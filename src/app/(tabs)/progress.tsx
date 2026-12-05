@@ -142,12 +142,26 @@ export default function ProgressScreen() {
       title="Progress"
       testID="progress-screen"
       headerRight={
-        <IconButton
-          icon="options-outline"
-          accessibilityLabel="Customize Progress"
-          onPress={() => setCustomizing(true)}
-          testID="progress-customize"
-        />
+        <View style={styles.headerActions}>
+          <IconButton
+            icon="body-outline"
+            accessibilityLabel="Body measurements"
+            onPress={() => router.push('/body')}
+            testID="progress-body"
+          />
+          <IconButton
+            icon="trophy-outline"
+            accessibilityLabel="Records and badges"
+            onPress={() => router.push('/records')}
+            testID="progress-records"
+          />
+          <IconButton
+            icon="options-outline"
+            accessibilityLabel="Customize Progress"
+            onPress={() => setCustomizing(true)}
+            testID="progress-customize"
+          />
+        </View>
       }
     >
       <RangeFilter value={value} onChange={setValue} weekStartsOn={weekStartsOn} />
@@ -173,5 +187,6 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   row: { gap: spacing.sm },
+  headerActions: { flexDirection: 'row' },
   section: { gap: spacing.md },
 });

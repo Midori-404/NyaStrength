@@ -25,7 +25,7 @@ export function SyncBadge() {
     <Pressable
       role="button"
       aria-label={`Sync: ${summary.label}. Open account settings`}
-      onPress={() => router.push('/profile')}
+      onPress={() => router.push('/settings/account')}
       style={({ pressed }) => [styles.badge, pressed && styles.pressed]}
       hitSlop={8}
       testID="sync-badge"

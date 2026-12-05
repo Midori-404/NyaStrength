@@ -7,6 +7,9 @@ import type { JSX } from 'react';
 import HistoryScreen from '@/app/(tabs)/history';
 import HomeScreen from '@/app/(tabs)/index';
 import ProfileScreen from '@/app/(tabs)/profile';
+import AlertSettingsScreen from '@/app/settings/alerts';
+import UnitsSettingsScreen from '@/app/settings/units';
+import WorkoutSettingsScreen from '@/app/settings/workout';
 import ProgressScreen from '@/app/(tabs)/progress';
 import WorkoutScreen from '@/app/(tabs)/workout';
 import BodyScreen from '@/app/body/index';
@@ -62,6 +65,9 @@ const SCREENS: Case[] = [
   ['Body', () => <BodyScreen />, 'text:Body measurements', () => ({})],
   ['Reminders', () => <RemindersScreen />, 'reminders-screen', () => ({})],
   ['Exercise library', () => <ExerciseLibraryScreen />, 'exercise-library', () => ({})],
+  ['Settings: workout', () => <WorkoutSettingsScreen />, 'settings-workout', () => ({})],
+  ['Settings: units', () => <UnitsSettingsScreen />, 'settings-units', () => ({})],
+  ['Settings: alerts', () => <AlertSettingsScreen />, 'settings-alerts', () => ({})],
 ];
 
 describe('screen-reader audit', () => {

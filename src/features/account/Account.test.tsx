@@ -7,6 +7,7 @@ import ForgotPasswordScreen from '@/app/account/forgot-password';
 import ResetPasswordScreen from '@/app/account/reset-password';
 import SignInScreen from '@/app/account/sign-in';
 import ProfileScreen from '@/app/(tabs)/profile';
+import AccountSettingsScreen from '@/app/settings/account';
 import HomeScreen from '@/app/(tabs)/index';
 import { OWNER_KEY } from '@/sync/engine';
 import { builtinIds } from '@/lib/deterministicIds';
@@ -42,8 +43,11 @@ describe('Account & sync', () => {
   it('without a cloud configuration the Profile explains that data stays on the device', async () => {
     const t = await createTestServices();
     const r = await renderWithApp(<ProfileScreen />, t.services);
-    expect(await screen.findByText('Cloud backup is not set up in this build')).toBeTruthy();
+    expect(await screen.findByText('Works offline · cloud backup not set up')).toBeTruthy();
     await r.cleanup();
+    const page = await renderWithApp(<AccountSettingsScreen />, t.services);
+    expect(await screen.findByText('Cloud backup is not set up in this build')).toBeTruthy();
+    await page.cleanup();
   });
 
   it('validates the form, reports a wrong password, then signs in and syncs', async () => {
@@ -77,7 +81,10 @@ describe('Account & sync', () => {
     t.fake.addAccount('me@example.com', 'correct horse');
     await t.services.account.signIn('me@example.com', 'correct horse');
     await t.services.account.requestSync('manual');
-    const r = await renderWithApp(<ProfileScreen />, t.services);
+    const hub = await renderWithApp(<ProfileScreen />, t.services);
+    expect(await screen.findByText('Signed in · me@example.com')).toBeTruthy();
+    await hub.cleanup();
+    const r = await renderWithApp(<AccountSettingsScreen />, t.services);
     expect(await screen.findByText('me@example.com')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('sync-status')).toHaveTextContent('Synced'));
 

@@ -4,7 +4,7 @@
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import ProfileScreen from '@/app/(tabs)/profile';
+import DataSettingsScreen from '@/app/settings/data';
 import { builtinIds } from '@/lib/deterministicIds';
 import { createTestServices, renderWithApp } from '../../../tests/helpers/renderWithApp';
 import { seedWorkout } from '../../../tests/helpers/seedWorkouts';
@@ -32,7 +32,7 @@ describe('Export & backup', () => {
     await seedWorkout(t.services.repositories, 'Push', Date.now() - 86_400_000, [
       { exerciseId: BENCH, sets: [[100, 5]] },
     ]);
-    const r = await renderWithApp(<ProfileScreen />, t.services);
+    const r = await renderWithApp(<DataSettingsScreen />, t.services);
     await fireEvent.press(await screen.findByTestId('export-workouts'));
     await waitFor(() => expect(files.shareTextFile).toHaveBeenCalledTimes(1));
     const [name, mime, csv] = files.shareTextFile.mock.calls[0]!;
@@ -63,7 +63,7 @@ describe('Export & backup', () => {
       { exerciseId: BENCH, sets: [[60, 5]] },
     ]);
     files.pickTextFile.mockResolvedValueOnce(backup);
-    const r = await renderWithApp(<ProfileScreen />, t.services);
+    const r = await renderWithApp(<DataSettingsScreen />, t.services);
     await fireEvent.press(await screen.findByTestId('restore-backup'));
     expect(await screen.findByText('Replace all data on this device?')).toBeTruthy();
     expect(
@@ -82,7 +82,7 @@ describe('Export & backup', () => {
   it('explains when a file is not a backup', async () => {
     const t = await createTestServices();
     files.pickTextFile.mockResolvedValueOnce('{"some":"thing"}');
-    const r = await renderWithApp(<ProfileScreen />, t.services);
+    const r = await renderWithApp(<DataSettingsScreen />, t.services);
     await fireEvent.press(await screen.findByTestId('restore-backup'));
     expect(await screen.findByText('This file is not a NyaStrength backup.')).toBeTruthy();
     await r.cleanup();

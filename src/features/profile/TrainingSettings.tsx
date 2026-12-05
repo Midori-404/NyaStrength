@@ -5,87 +5,180 @@ import { E1RM_FORMULA_LABELS } from '@/core/e1rm/e1rm';
 import { useProfile, useUpdateProfile } from '@/data/queries/profile';
 import { useRepositories } from '@/data/RepositoryProvider';
 import { formatDuration } from '@/features/workout/format';
-import { Card, SegmentedControl, Stepper, SwitchRow, Text, colors, spacing, toast } from '@/ui';
+import {
+  Card,
+  SectionHeader,
+  SegmentedControl,
+  Stepper,
+  SwitchRow,
+  Text,
+  colors,
+  spacing,
+  toast,
+} from '@/ui';
 
-export function TrainingSettings() {
+/** Shared: the profile, and a save for training preferences. */
+function useTrainingPrefs() {
   const profile = useProfile();
   const update = useUpdateProfile();
-  const repos = useRepositories();
   const p = profile.data;
+  const save = (patch: Parameters<typeof update.mutate>[0]) =>
+    update.mutate(patch, { onError: (e) => toast.error(e) });
+  const setPref = (patch: Partial<TrainingPreferences>) =>
+    p && save({ trainingPrefs: { ...p.trainingPrefs, ...patch } });
+  return { p, update, save, setPref };
+}
+
+/** Profile → Workout: rest time, what the workout screen shows, targets. */
+export function WorkoutSettings() {
+  const { p, save, setPref } = useTrainingPrefs();
   if (!p) return null;
   const prefs = p.trainingPrefs;
-  const setPref = (patch: Partial<TrainingPreferences>) =>
-    update.mutate({ trainingPrefs: { ...prefs, ...patch } }, { onError: (e) => toast.error(e) });
+  const range = prefs.defaultRepRange;
 
   return (
-    <Card padded={false}>
-      <View style={styles.rest}>
-        <View style={styles.flex}>
-          <Text>Default rest time</Text>
-          <Text variant="bodySmall" tone="secondary">
-            Used when an exercise has no rest time of its own
-          </Text>
+    <>
+      <Card padded={false}>
+        <View style={styles.rest}>
+          <View style={styles.flex}>
+            <Text>Default rest time</Text>
+            <Text variant="bodySmall" tone="secondary">
+              When an exercise has none of its own
+            </Text>
+          </View>
+          <Stepper
+            label="Default rest time"
+            value={p.defaultRestSeconds}
+            step={15}
+            min={15}
+            max={600}
+            format={formatDuration}
+            onChange={(v) => save({ defaultRestSeconds: v })}
+            testID="default-rest"
+          />
         </View>
-        <Stepper
-          label="Default rest time"
-          value={p.defaultRestSeconds}
-          step={15}
-          min={15}
-          max={600}
-          format={formatDuration}
-          onChange={(v) =>
-            update.mutate({ defaultRestSeconds: v }, { onError: (e) => toast.error(e) })
-          }
-          testID="default-rest"
+        <SwitchRow
+          title="Start rest timer automatically"
+          subtitle="After each completed set"
+          value={prefs.autoStartRestTimer}
+          onChange={(v) => setPref({ autoStartRestTimer: v })}
         />
-      </View>
-      <SwitchRow
-        title="Start rest timer automatically"
-        subtitle="After each completed set (after each round in supersets)"
-        value={prefs.autoStartRestTimer}
-        onChange={(v) => setPref({ autoStartRestTimer: v })}
-      />
+        <SwitchRow
+          title="Keep screen on"
+          value={prefs.keepScreenAwake}
+          onChange={(v) => setPref({ keepScreenAwake: v })}
+          divider={false}
+        />
+      </Card>
+
+      <SectionHeader title="Columns" />
+      <Card padded={false}>
+        <SwitchRow
+          title="RIR (reps in reserve)"
+          value={prefs.showRir}
+          onChange={(v) => setPref({ showRir: v })}
+          testID="show-rir"
+        />
+        <SwitchRow
+          title="RPE (effort 1–10)"
+          value={prefs.showRpe}
+          onChange={(v) => setPref({ showRpe: v })}
+          divider={false}
+        />
+      </Card>
+
+      <SectionHeader title="Suggestions" />
+      <Card padded={false}>
+        <SwitchRow
+          title="Progression suggestions"
+          subtitle="Next weight or reps, from your logged sets"
+          value={p.suggestionsEnabled}
+          onChange={(v) => save({ suggestionsEnabled: v })}
+          testID="suggestions-switch"
+        />
+        <View style={styles.block}>
+          <Text>Rep range for new exercises</Text>
+          <View style={styles.range}>
+            <Stepper
+              label="Lowest reps"
+              value={range.min}
+              step={1}
+              min={1}
+              max={range.max}
+              onChange={(v) => setPref({ defaultRepRange: { min: v, max: range.max } })}
+              testID="rep-range-min"
+            />
+            <Text tone="tertiary">–</Text>
+            <Stepper
+              label="Highest reps"
+              value={range.max}
+              step={1}
+              min={range.min}
+              max={30}
+              onChange={(v) => setPref({ defaultRepRange: { min: range.min, max: v } })}
+              testID="rep-range-max"
+            />
+          </View>
+        </View>
+        <View style={[styles.rest, styles.top]}>
+          <View style={styles.flex}>
+            <Text>Target reps in reserve</Text>
+            <Text variant="bodySmall" tone="secondary">
+              How hard suggestions push you
+            </Text>
+          </View>
+          <Stepper
+            label="Target reps in reserve"
+            value={prefs.targetRir}
+            step={1}
+            min={0}
+            max={5}
+            onChange={(v) => setPref({ targetRir: v })}
+            testID="target-rir"
+          />
+        </View>
+      </Card>
+    </>
+  );
+}
+
+/** Profile → Alerts: how the end of a rest is signalled. */
+export function RestAlertSettings() {
+  const { p, setPref } = useTrainingPrefs();
+  if (!p) return null;
+  return (
+    <Card padded={false}>
       <SwitchRow
         title="Rest timer sound"
-        value={prefs.restTimerSound}
+        value={p.trainingPrefs.restTimerSound}
         onChange={(v) => setPref({ restTimerSound: v })}
       />
       <SwitchRow
         title="Vibration"
-        subtitle="When the rest ends and when you complete a set"
-        value={prefs.restTimerHaptics}
+        subtitle="When a rest ends and when you complete a set"
+        value={p.trainingPrefs.restTimerHaptics}
         onChange={(v) => setPref({ restTimerHaptics: v })}
+        divider={false}
       />
-      <SwitchRow
-        title="Keep screen on during workouts"
-        value={prefs.keepScreenAwake}
-        onChange={(v) => setPref({ keepScreenAwake: v })}
-      />
-      <SwitchRow
-        title="Show RIR column"
-        subtitle="Reps in reserve"
-        value={prefs.showRir}
-        onChange={(v) => setPref({ showRir: v })}
-      />
-      <SwitchRow
-        title="Show RPE column"
-        subtitle="Rate of perceived exertion"
-        value={prefs.showRpe}
-        onChange={(v) => setPref({ showRpe: v })}
-      />
-      <SwitchRow
-        title="Progression suggestions"
-        subtitle="Suggest the next weight or reps from your logged sets"
-        value={p.suggestionsEnabled}
-        onChange={(v) =>
-          update.mutate({ suggestionsEnabled: v }, { onError: (e) => toast.error(e) })
-        }
-        testID="suggestions-switch"
-      />
-      <View style={styles.block}>
+    </Card>
+  );
+}
+
+/** Profile → Units & formulas: 1RM formula and week start (both rebuild records). */
+export function FormulaSettings() {
+  const { p, update } = useTrainingPrefs();
+  const repos = useRepositories();
+  if (!p) return null;
+  const rebuild = {
+    onSuccess: () => repos.records.rebuildAll().catch(toast.error),
+    onError: (e: unknown) => toast.error(e),
+  };
+  return (
+    <Card padded={false}>
+      <View style={[styles.block, styles.first]}>
         <Text>Estimated 1RM formula</Text>
         <Text variant="bodySmall" tone="secondary">
-          {E1RM_FORMULA_LABELS[p.e1rmFormula].formula}. Records are recalculated when you change it.
+          {E1RM_FORMULA_LABELS[p.e1rmFormula].formula}
         </Text>
         <SegmentedControl
           accessibilityLabel="Estimated 1RM formula"
@@ -94,15 +187,7 @@ export function TrainingSettings() {
             { value: 'brzycki', label: 'Brzycki' },
           ]}
           value={p.e1rmFormula}
-          onChange={(f) =>
-            update.mutate(
-              { e1rmFormula: f },
-              {
-                onSuccess: () => repos.records.rebuildAll().catch(toast.error),
-                onError: (e) => toast.error(e),
-              },
-            )
-          }
+          onChange={(f) => update.mutate({ e1rmFormula: f }, rebuild)}
         />
       </View>
       <View style={styles.block}>
@@ -115,16 +200,8 @@ export function TrainingSettings() {
             { value: '6', label: 'Saturday' },
           ]}
           value={String(p.weekStartsOn) as '0' | '1' | '6'}
-          onChange={(v) =>
-            update.mutate(
-              { weekStartsOn: Number(v) as 0 | 1 | 6 },
-              {
-                // Weekly streak badges depend on the week boundary.
-                onSuccess: () => repos.records.rebuildAll().catch(toast.error),
-                onError: (e) => toast.error(e),
-              },
-            )
-          }
+          // Weekly streak badges depend on the week boundary.
+          onChange={(v) => update.mutate({ weekStartsOn: Number(v) as 0 | 1 | 6 }, rebuild)}
         />
       </View>
     </Card>
@@ -140,4 +217,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   flex: { flex: 1, gap: 2 },
+  range: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  top: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  first: { borderTopWidth: 0 },
 });
