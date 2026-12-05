@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { TrainingPreferences } from '@/core/domain/settings';
 import { E1RM_FORMULA_LABELS } from '@/core/e1rm/e1rm';
-import { useProfile, useUpdateProfile } from '@/data/queries/profile';
+import { useProfile, useUpdateProfile, useUpdateTrainingPrefs } from '@/data/queries/profile';
 import { useRepositories } from '@/data/RepositoryProvider';
 import { formatDuration } from '@/features/workout/format';
 import {
@@ -24,8 +24,9 @@ function useTrainingPrefs() {
   const p = profile.data;
   const save = (patch: Parameters<typeof update.mutate>[0]) =>
     update.mutate(patch, { onError: (e) => toast.error(e) });
+  const prefsUpdate = useUpdateTrainingPrefs();
   const setPref = (patch: Partial<TrainingPreferences>) =>
-    p && save({ trainingPrefs: { ...p.trainingPrefs, ...patch } });
+    prefsUpdate.mutate(patch, { onError: (e) => toast.error(e) });
   return { p, update, save, setPref };
 }
 

@@ -1,3 +1,4 @@
+import type { TrainingPreferences } from '@/core/domain/settings';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import type { ProfileUpdate } from '@/core/domain/profile';
@@ -16,6 +17,14 @@ export function useProfile() {
 /** The user's display unit, defaulting to kg while the profile loads. */
 export function useUnitSystem() {
   return useProfile().data?.unitSystem ?? 'kg';
+}
+
+/** Changes some training preferences (merged with the stored ones; see the repository). */
+export function useUpdateTrainingPrefs() {
+  const repos = useRepositories();
+  return useMutation({
+    mutationFn: (patch: Partial<TrainingPreferences>) => repos.profile.updateTrainingPrefs(patch),
+  });
 }
 
 export function useUpdateProfile() {

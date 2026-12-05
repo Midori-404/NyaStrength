@@ -86,6 +86,29 @@ export function createProfileRepository(ctx: RepositoryContext) {
       if (Object.keys(changes).length > 0) ctx.bus.emit(['profile']);
       return toProfile(row);
     },
+
+    /**
+     * Changes some training preferences, merged into the stored ones inside the transaction,
+     * so quick successive changes (each starting from an older copy) never undo each other.
+     */
+    async updateTrainingPrefs(patch: Partial<TrainingPreferences>): Promise<Profile> {
+      const row = await ctx.gate.write(async (tx) => {
+        const now = ctx.now();
+        const current = parseTrainingPreferences((await readRow(tx, now)).trainingPrefs);
+        const parsed = profileUpdateSchema.safeParse({
+          trainingPrefs: { ...current, ...patch },
+        });
+        if (!parsed.success) throw fromZodIssues(parsed.error.issues);
+        await tx
+          .update(profile)
+          .set({ ...parsed.data, ...updateStamp(now) })
+          .where(eq(profile.id, PROFILE_ID))
+          .run();
+        return readRow(tx, now);
+      });
+      ctx.bus.emit(['profile']);
+      return toProfile(row);
+    },
   };
 }
 

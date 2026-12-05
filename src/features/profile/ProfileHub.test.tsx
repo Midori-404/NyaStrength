@@ -46,7 +46,7 @@ describe('Profile hub', () => {
     const t = await createTestServices();
     const r = await renderWithApp(<WorkoutSettingsScreen />, t.services);
     await screen.findByTestId('settings-workout');
-    await fireEvent.press(screen.getByLabelText('Decrease Highest reps'));
+    await fireEvent.press(await screen.findByLabelText('Decrease Highest reps'));
     await fireEvent.press(screen.getByLabelText('Increase Target reps in reserve'));
     await fireEvent(screen.getByTestId('show-rir'), 'valueChange', true);
     await waitFor(async () => {

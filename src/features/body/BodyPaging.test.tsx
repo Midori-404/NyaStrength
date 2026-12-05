@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({
 jest.setTimeout(60_000);
 
 describe('body measurement history', () => {
-  it('shows the newest 30 entries first and loads more on request', async () => {
+  it('shows the newest 10 entries first and loads more on request', async () => {
     const t = await createTestServices();
     const day = 86_400_000;
     const start = Date.now() - 80 * day;
@@ -28,13 +28,14 @@ describe('body measurement history', () => {
       );
     }
     const r = await renderWithApp(<MetricDetailScreen />, t.services);
-    expect(await screen.findByText('Show 30 more (45 left)')).toBeTruthy();
+    expect(await screen.findByText('Show 10 more (65 left)')).toBeTruthy();
     // Newest (87.4 kg) first; the oldest (80 kg) not rendered yet.
     expect(screen.getAllByText('87.4 kg').length).toBeGreaterThan(0);
     expect(screen.queryByText('80 kg')).toBeNull();
-    await fireEvent.press(screen.getByText('Show 30 more (45 left)'));
-    expect(await screen.findByText('Show 15 more (15 left)')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Show 15 more (15 left)'));
+    // 65 more: six presses of 10, then the last 5.
+    for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('show-more'));
+    expect(await screen.findByText('Show 5 more (5 left)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('show-more'));
     expect(screen.queryByTestId('show-more')).toBeNull();
     expect(screen.getAllByText('80 kg').length).toBeGreaterThan(0);
     await r.cleanup();
