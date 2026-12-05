@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -25,11 +26,14 @@ import {
   Button,
   Card,
   Chip,
+  ListRow,
   SectionHeader,
   SegmentedControl,
   SwitchRow,
   Text,
   TextField,
+  colors,
+  dialogs,
   spacing,
 } from '@/ui';
 
@@ -82,6 +86,39 @@ function toInput(v: ExerciseFormValues): ExerciseInput {
   };
 }
 
+/** A required choice as one row: its value (or "Choose"), opening a list of options. */
+function ChoiceRow<T extends string>(p: {
+  title: string;
+  value: string | null;
+  error?: string;
+  options: { value: T; label: string }[];
+  onChoose: (value: T) => void;
+  last?: boolean;
+  testID: string;
+}) {
+  return (
+    <>
+      <ListRow
+        title={p.title}
+        value={p.value ?? 'Choose'}
+        onPress={() =>
+          dialogs.actions({
+            title: p.title,
+            actions: p.options.map((o) => ({ label: o.label, onPress: () => p.onChoose(o.value) })),
+          })
+        }
+        divider={!p.last && !p.error}
+        testID={p.testID}
+      />
+      {p.error ? (
+        <Text variant="caption" tone="danger" style={styles.rowError}>
+          {p.error}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
 export function ExerciseForm({
   initial,
   submitLabel,
@@ -92,6 +129,12 @@ export function ExerciseForm({
   onSubmit: (input: ExerciseInput) => Promise<void>;
 }) {
   const [values, setValues] = useState(initial);
+  // Optional details start open when editing an exercise that has some.
+  const [more, setMore] = useState(
+    initial.secondaryMuscles.length > 0 ||
+      initial.instructionsText.trim() !== '' ||
+      initial.isUnilateral,
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof ExerciseFormValues>(key: K, value: ExerciseFormValues[K]) => {
@@ -131,122 +174,122 @@ export function ExerciseForm({
         testID="exercise-name"
       />
 
-      <SectionHeader title="Primary muscle" />
-      <View style={styles.wrap}>
-        {MUSCLE_GROUPS.map((m) => (
-          <Chip
-            key={m}
-            label={MUSCLE_GROUP_LABELS[m]}
-            selected={values.primaryMuscle === m}
-            onPress={() => set('primaryMuscle', m)}
-          />
-        ))}
-      </View>
-      {errors.primaryMuscle ? (
-        <Text variant="caption" tone="danger">
-          {errors.primaryMuscle}
-        </Text>
-      ) : null}
-
-      <SectionHeader title="Secondary muscles" />
-      <View style={styles.wrap}>
-        {MUSCLE_GROUPS.filter((m) => m !== values.primaryMuscle).map((m) => {
-          const on = values.secondaryMuscles.includes(m);
-          return (
-            <Chip
-              key={m}
-              label={MUSCLE_GROUP_LABELS[m]}
-              selected={on}
-              onPress={() =>
-                set(
-                  'secondaryMuscles',
-                  on
-                    ? values.secondaryMuscles.filter((x) => x !== m)
-                    : [...values.secondaryMuscles, m],
-                )
-              }
-            />
-          );
-        })}
-      </View>
-
-      <SectionHeader title="Equipment" />
-      <View style={styles.wrap}>
-        {EQUIPMENT.map((e) => (
-          <Chip
-            key={e}
-            label={EQUIPMENT_LABELS[e]}
-            selected={values.equipment === e}
-            onPress={() => set('equipment', e)}
-          />
-        ))}
-      </View>
-      {errors.equipment ? (
-        <Text variant="caption" tone="danger">
-          {errors.equipment}
-        </Text>
-      ) : null}
-
-      <SectionHeader title="How it is logged" />
-      <View style={styles.wrap}>
-        {LOAD_TYPES.map((l) => (
-          <Chip
-            key={l}
-            label={LOAD_TYPE_LABELS[l].title}
-            selected={values.loadType === l}
-            onPress={() => set('loadType', l)}
-          />
-        ))}
-      </View>
-      <Text variant="caption" tone="tertiary">
-        {LOAD_TYPE_LABELS[values.loadType].hint}
-      </Text>
-
-      <SectionHeader title="Category" />
-      <SegmentedControl
-        accessibilityLabel="Category"
-        segments={[
-          { value: 'compound', label: 'Compound' },
-          { value: 'isolation', label: 'Isolation' },
-        ]}
-        value={values.category}
-        onChange={(c) => set('category', c)}
-      />
-
-      <SectionHeader title="Movement pattern" />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {MOVEMENT_PATTERNS.map((p) => (
-          <Chip
-            key={p}
-            label={MOVEMENT_PATTERN_LABELS[p]}
-            selected={values.movementPattern === p}
-            onPress={() => set('movementPattern', p)}
-          />
-        ))}
-      </ScrollView>
-
       <Card padded={false}>
-        <SwitchRow
-          title="One side at a time"
-          subtitle="Single-arm or single-leg movement"
-          value={values.isUnilateral}
-          onChange={(v) => set('isUnilateral', v)}
-          divider={false}
+        <ChoiceRow
+          title="Primary muscle"
+          value={values.primaryMuscle ? MUSCLE_GROUP_LABELS[values.primaryMuscle] : null}
+          error={errors.primaryMuscle}
+          options={MUSCLE_GROUPS.map((m) => ({ value: m, label: MUSCLE_GROUP_LABELS[m] }))}
+          onChoose={(m) =>
+            setValues((v) => ({
+              ...v,
+              primaryMuscle: m,
+              secondaryMuscles: v.secondaryMuscles.filter((x) => x !== m),
+            }))
+          }
+          testID="exercise-primary"
+        />
+        <ChoiceRow
+          title="Equipment"
+          value={values.equipment ? EQUIPMENT_LABELS[values.equipment] : null}
+          error={errors.equipment}
+          options={EQUIPMENT.map((e) => ({ value: e, label: EQUIPMENT_LABELS[e] }))}
+          onChoose={(e) => set('equipment', e)}
+          testID="exercise-equipment"
+        />
+        <ChoiceRow
+          title="How it's logged"
+          value={LOAD_TYPE_LABELS[values.loadType].title}
+          options={LOAD_TYPES.map((l) => ({
+            value: l,
+            label: `${LOAD_TYPE_LABELS[l].title} (${LOAD_TYPE_LABELS[l].hint.replace(/\.$/, '')})`,
+          }))}
+          onChoose={(l) => set('loadType', l)}
+          last
+          testID="exercise-load-type"
         />
       </Card>
 
-      <TextField
-        label="Instructions (one step per line)"
-        value={values.instructionsText}
-        onChangeText={(v) => set('instructionsText', v)}
-        multiline
-        placeholder={'Set up…\nBrace…\nPress…'}
-        error={errors.instructions}
+      <Button
+        label={more ? 'Fewer details' : 'More details (optional)'}
+        variant="ghost"
+        icon={
+          <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={16} color={colors.text} />
+        }
+        onPress={() => setMore((v) => !v)}
+        testID="exercise-more"
       />
+      {more ? (
+        <>
+          <SectionHeader title="Also works" />
+          <View style={styles.wrap}>
+            {MUSCLE_GROUPS.filter((m) => m !== values.primaryMuscle).map((m) => {
+              const on = values.secondaryMuscles.includes(m);
+              return (
+                <Chip
+                  key={m}
+                  label={MUSCLE_GROUP_LABELS[m]}
+                  selected={on}
+                  onPress={() =>
+                    set(
+                      'secondaryMuscles',
+                      on
+                        ? values.secondaryMuscles.filter((x) => x !== m)
+                        : [...values.secondaryMuscles, m],
+                    )
+                  }
+                />
+              );
+            })}
+          </View>
+
+          <SectionHeader title="Category" />
+          <SegmentedControl
+            accessibilityLabel="Category"
+            segments={[
+              { value: 'compound', label: 'Compound' },
+              { value: 'isolation', label: 'Isolation' },
+            ]}
+            value={values.category}
+            onChange={(c) => set('category', c)}
+          />
+
+          <SectionHeader title="Movement pattern" />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.row}
+          >
+            {MOVEMENT_PATTERNS.map((p) => (
+              <Chip
+                key={p}
+                label={MOVEMENT_PATTERN_LABELS[p]}
+                selected={values.movementPattern === p}
+                onPress={() => set('movementPattern', p)}
+              />
+            ))}
+          </ScrollView>
+
+          <Card padded={false}>
+            <SwitchRow
+              title="One side at a time"
+              subtitle="Single-arm or single-leg movement"
+              value={values.isUnilateral}
+              onChange={(v) => set('isUnilateral', v)}
+              divider={false}
+            />
+          </Card>
+
+          <TextField
+            label="Instructions (one step per line)"
+            value={values.instructionsText}
+            onChangeText={(v) => set('instructionsText', v)}
+            multiline
+            placeholder={'Set up…\nBrace…\nPress…'}
+            error={errors.instructions}
+          />
+        </>
+      ) : null}
 
       {errors._ ? (
         <Text tone="danger" role="alert">
@@ -269,4 +312,5 @@ const styles = StyleSheet.create({
   root: { gap: spacing.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   row: { gap: spacing.sm },
+  rowError: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
 });
