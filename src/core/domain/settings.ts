@@ -66,7 +66,8 @@ export const DEFAULT_TRAINING_PREFERENCES: TrainingPreferences = {
   restTimerSound: true,
   restTimerHaptics: true,
   keepScreenAwake: true,
-  showRir: true,
+  // Off for new installs: most people never fill it in (switch in Profile → Workout).
+  showRir: false,
   showRpe: false,
   defaultRepRange: { min: 8, max: 12 },
   targetRir: 1,

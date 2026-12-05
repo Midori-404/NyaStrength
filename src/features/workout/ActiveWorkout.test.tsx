@@ -28,6 +28,11 @@ const BENCH = builtinIds.exercise('barbell-bench-press');
 
 async function setup() {
   const t = await createTestServices();
+  // RIR is off by default; these tests log it.
+  const { trainingPrefs } = await t.services.repositories.profile.get();
+  await t.services.repositories.profile.update({
+    trainingPrefs: { ...trainingPrefs, showRir: true },
+  });
   const sessionId = await t.services.repositories.sessions.start({ name: 'Push Day' });
   await t.services.repositories.sessions.addExercises(sessionId, [BENCH]);
   const r = await renderWithApp(<ActiveWorkoutScreen />, t.services);
@@ -154,6 +159,25 @@ describe('live workout', () => {
       .prepare('select status, total_volume_kg v, total_sets s from workout_sessions where id = ?')
       .get(t.sessionId);
     expect(row).toEqual({ status: 'completed', v: 500, s: 1 });
+    await t.cleanup();
+  });
+
+  it('the ⋯ menu pauses and resumes, and cancels the workout after confirmation', async () => {
+    const t = await setup();
+    await fireEvent.press(screen.getByTestId('workout-menu'));
+    await fireEvent.press(await screen.findByLabelText('Pause workout'));
+    const chip = await screen.findByTestId('workout-paused');
+    await fireEvent.press(chip);
+    await waitFor(() => expect(screen.queryByTestId('workout-paused')).toBeNull());
+
+    await fireEvent.press(screen.getByTestId('workout-menu'));
+    await fireEvent.press(await screen.findByLabelText('Cancel workout'));
+    await fireEvent.press(await screen.findByTestId('confirm-ok'));
+    await waitFor(() =>
+      expect(
+        t.sqlite.prepare('select deleted_at d from workout_sessions where id = ?').get(t.sessionId),
+      ).toMatchObject({ d: expect.any(Number) }),
+    );
     await t.cleanup();
   });
 });

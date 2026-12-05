@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -56,9 +57,6 @@ export const ExerciseCard = memo(function ExerciseCard(p: ExerciseCardProps) {
           <Text variant="title" numberOfLines={2}>
             {e.name}
           </Text>
-          <Text variant="caption" tone="tertiary">
-            Rest {formatDuration(e.restSeconds ?? p.defaultRestSeconds)}
-          </Text>
         </Pressable>
         <IconButton
           icon="ellipsis-horizontal"
@@ -67,22 +65,30 @@ export const ExerciseCard = memo(function ExerciseCard(p: ExerciseCardProps) {
         />
       </View>
 
-      {p.suggestion && !e.skipped ? (
-        <Pressable
-          role="button"
-          aria-label={`Suggestion: ${formatOptions(p.suggestion, p.unit)}. Show why`}
-          onPress={() => p.onSuggestion(e, p.suggestion!)}
-          style={styles.suggestion}
-          testID={`suggestion-${e.name}`}
-        >
-          <Text variant="caption" tone="accent">
-            NEXT
-          </Text>
-          <Text variant="bodySmall" numeric style={styles.flexText}>
-            {formatOptions(p.suggestion, p.unit)}
-          </Text>
-        </Pressable>
-      ) : null}
+      {/* One line: rest time, and the progression suggestion (tap for options and why). */}
+      <View style={styles.meta}>
+        <Text variant="caption" tone="tertiary">
+          Rest {formatDuration(e.restSeconds ?? p.defaultRestSeconds)}
+        </Text>
+        {p.suggestion && !e.skipped ? (
+          <Pressable
+            role="button"
+            aria-label={`Suggestion: ${formatOptions(p.suggestion, p.unit)}. Show options`}
+            onPress={() => p.onSuggestion(e, p.suggestion!)}
+            hitSlop={8}
+            style={styles.suggestion}
+            testID={`suggestion-${e.name}`}
+          >
+            <Ionicons name="sparkles" size={12} color={colors.accent} />
+            <Text variant="caption" tone="accent" numeric numberOfLines={1} style={styles.flexText}>
+              {formatOptions(
+                { ...p.suggestion, options: p.suggestion.options.slice(0, 1) },
+                p.unit,
+              )}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {e.notes.map((n) => (
         <Pressable
@@ -159,13 +165,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.sm },
   titleArea: { flex: 1, gap: 2 },
   tags: { flexDirection: 'row', gap: spacing.xs },
-  suggestion: {
-    marginHorizontal: spacing.sm,
+  meta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    marginTop: -spacing.xxs,
   },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   flexText: { flex: 1 },
   note: {
     marginHorizontal: spacing.sm,

@@ -28,7 +28,11 @@ it('suggests the next target and celebrates a new heaviest set live', async () =
 
   // Spec example: last time 80 × 9 → suggest 80 × 10 or 82.5 × 8.
   const suggestion = await screen.findByTestId('suggestion-Barbell Bench Press');
-  expect(within(suggestion).getByText('80 kg × 10 or 82.5 kg × 8')).toBeTruthy();
+  // The card shows the first option; the label (and the sheet) has both.
+  expect(within(suggestion).getByText('80 kg × 10')).toBeTruthy();
+  expect(suggestion.props.accessibilityLabel ?? suggestion.props['aria-label']).toMatch(
+    /80 kg × 10 or 82\.5 kg × 8/,
+  );
   await fireEvent.press(suggestion);
   await fireEvent.press(await screen.findByLabelText('Fill empty sets with 82.5 kg × 8'));
   await waitFor(() => {

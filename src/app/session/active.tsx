@@ -199,6 +199,35 @@ export default function ActiveWorkoutScreen() {
   };
 
   const paused = session.status === 'paused';
+  const togglePause = () =>
+    (paused ? repos.sessions.resume(session.id) : repos.sessions.pause(session.id)).catch(
+      toast.error,
+    );
+
+  /** Everything besides Finish lives here, so the screen stays about the sets. */
+  const workoutMenu = () =>
+    dialogs.actions({
+      title: session.name,
+      actions: [
+        { label: 'Rename workout', icon: 'create-outline', onPress: () => void rename() },
+        {
+          label: paused ? 'Resume workout' : 'Pause workout',
+          icon: paused ? 'play-outline' : 'pause-outline',
+          onPress: () => void togglePause(),
+        },
+        {
+          label: 'Add workout note',
+          icon: 'document-text-outline',
+          onPress: () => c.addNoteFlow(null),
+        },
+        {
+          label: 'Cancel workout',
+          icon: 'trash-outline',
+          destructive: true,
+          onPress: () => void cancel(),
+        },
+      ],
+    });
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']} testID="active-workout">
@@ -233,16 +262,27 @@ export default function ActiveWorkoutScreen() {
           <Ionicons name="swap-horizontal" size={14} color={colors.textSecondary} />
         </Pressable>
         <IconButton
-          icon={paused ? 'play' : 'pause'}
-          accessibilityLabel={paused ? 'Resume workout' : 'Pause workout'}
-          onPress={() =>
-            (paused ? repos.sessions.resume(session.id) : repos.sessions.pause(session.id)).catch(
-              toast.error,
-            )
-          }
+          icon="ellipsis-horizontal"
+          accessibilityLabel="Workout options"
+          onPress={workoutMenu}
+          testID="workout-menu"
         />
         <Button label="Finish" onPress={() => void finish()} testID="finish-workout" />
       </View>
+      {paused ? (
+        <Pressable
+          role="button"
+          aria-label="Workout paused. Resume"
+          onPress={() => void togglePause()}
+          style={styles.paused}
+          testID="workout-paused"
+        >
+          <Ionicons name="pause" size={14} color={colors.warning} />
+          <Text variant="label" style={styles.pausedText}>
+            Paused · tap to resume
+          </Text>
+        </Pressable>
+      ) : null}
       <View style={styles.stats}>
         <Text variant="caption" tone="secondary" numeric>
           {formatVolume(totals.volumeKg, unit)} {unit} · {totals.sets} set
@@ -270,7 +310,7 @@ export default function ActiveWorkoutScreen() {
               key={e.id}
               exercise={e}
               unit={unit}
-              showRir={prefs?.showRir ?? true}
+              showRir={prefs?.showRir ?? false}
               showRpe={prefs?.showRpe ?? false}
               supersetLabel={
                 label
@@ -309,30 +349,24 @@ export default function ActiveWorkoutScreen() {
           testID="add-exercises"
         />
 
-        <View style={styles.notes}>
-          {session.notes.map((n) => (
-            <Pressable
-              key={n.id}
-              role="button"
-              onPress={() => c.noteMenu(n.id)}
-              style={styles.note}
-              aria-label={`Workout note: ${n.body}`}
-            >
-              <Text variant="caption" tone="secondary">
-                {NOTE_CATEGORY_LABELS[n.category].toUpperCase()}
-              </Text>
-              <Text variant="bodySmall">{n.body}</Text>
-            </Pressable>
-          ))}
-          <Button label="Add workout note" variant="ghost" onPress={() => c.addNoteFlow(null)} />
-        </View>
-
-        <Button
-          label="Cancel workout"
-          variant="danger"
-          onPress={() => void cancel()}
-          testID="cancel-workout"
-        />
+        {session.notes.length ? (
+          <View style={styles.notes}>
+            {session.notes.map((n) => (
+              <Pressable
+                key={n.id}
+                role="button"
+                onPress={() => c.noteMenu(n.id)}
+                style={styles.note}
+                aria-label={`Workout note: ${n.body}`}
+              >
+                <Text variant="caption" tone="secondary">
+                  {NOTE_CATEGORY_LABELS[n.category].toUpperCase()}
+                </Text>
+                <Text variant="bodySmall">{n.body}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
 
       {editing && editingSpec ? (
@@ -396,6 +430,19 @@ const styles = StyleSheet.create({
   },
   list: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xxl * 2 },
   notes: { gap: spacing.sm },
+  paused: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    alignSelf: 'flex-start',
+    marginLeft: spacing.lg,
+    marginBottom: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface2,
+  },
+  pausedText: { color: colors.warning },
   note: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, gap: 2 },
 });
 
