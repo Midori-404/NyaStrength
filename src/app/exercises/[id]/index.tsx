@@ -5,16 +5,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import {
-  EQUIPMENT_LABELS,
-  MOVEMENT_PATTERN_LABELS,
-  MUSCLE_GROUP_LABELS,
-} from '@/core/domain/enums';
+import { EQUIPMENT_LABELS, MUSCLE_GROUP_LABELS } from '@/core/domain/enums';
 import { useExercise, useExerciseHistory, useExerciseMutations } from '@/data/queries/exercises';
 import { useUnitSystem } from '@/data/queries/profile';
 import { exerciseImageUrl } from '@/features/exercises/images';
-import { ExerciseStatsSection } from '@/features/progress/ExerciseStatsSection';
-import { LOAD_TYPE_LABELS } from '@/features/exercises/ExerciseForm';
+import {
+  ExerciseRecordsList,
+  ExerciseStatsSection,
+} from '@/features/progress/ExerciseStatsSection';
 import { formatSetLine } from '@/features/workout/format';
 import {
   Button,
@@ -24,6 +22,7 @@ import {
   IconButton,
   Screen,
   SectionHeader,
+  SegmentedControl,
   Tag,
   Text,
   colors,
@@ -65,6 +64,7 @@ export default function ExerciseDetailScreen() {
   const unit = useUnitSystem();
   const { setFavorite, remove, unarchive } = useExerciseMutations();
   const e = exercise.data;
+  const [tab, setTab] = useState<'overview' | 'history' | 'records'>('overview');
 
   if (exercise.isError)
     return (
@@ -132,9 +132,7 @@ export default function ExerciseDetailScreen() {
       <View style={styles.tags}>
         <Tag label={MUSCLE_GROUP_LABELS[e.primaryMuscle]} tone="accent" />
         <Tag label={EQUIPMENT_LABELS[e.equipment]} />
-        <Tag label={e.category === 'compound' ? 'Compound' : 'Isolation'} />
-        <Tag label={MOVEMENT_PATTERN_LABELS[e.movementPattern]} />
-        {e.isUnilateral ? <Tag label="Unilateral" /> : null}
+        {e.isUnilateral ? <Tag label="One side at a time" /> : null}
         {!e.isBuiltin ? <Tag label="Custom" /> : null}
       </View>
       {e.secondaryMuscles.length ? (
@@ -142,9 +140,18 @@ export default function ExerciseDetailScreen() {
           Also works: {e.secondaryMuscles.map((m) => MUSCLE_GROUP_LABELS[m]).join(', ')}
         </Text>
       ) : null}
-      <Text variant="bodySmall" tone="tertiary">
-        Logged as: {LOAD_TYPE_LABELS[e.loadType].title}
-      </Text>
+
+      <SegmentedControl
+        accessibilityLabel="Exercise section"
+        segments={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'history', label: 'History' },
+          { value: 'records', label: 'Records' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        testID="exercise-tab"
+      />
 
       {e.archived ? (
         <Card>
@@ -159,9 +166,10 @@ export default function ExerciseDetailScreen() {
         </Card>
       ) : null}
 
-      <ExerciseStatsSection exercise={e} />
+      {tab === 'overview' ? <ExerciseStatsSection exercise={e} /> : null}
+      {tab === 'records' ? <ExerciseRecordsList exerciseId={e.id} /> : null}
 
-      {e.instructions.length ? (
+      {tab === 'overview' && e.instructions.length ? (
         <>
           <SectionHeader title="Instructions" />
           <Card>
@@ -181,8 +189,7 @@ export default function ExerciseDetailScreen() {
         </>
       ) : null}
 
-      <SectionHeader title="History" />
-      {history.data && history.data.length > 0 ? (
+      {tab !== 'history' ? null : history.data && history.data.length > 0 ? (
         <Card padded={false}>
           {history.data.map((h, i) => (
             <View key={h.sessionId} style={[styles.historyRow, i > 0 && styles.divider]}>
@@ -206,7 +213,7 @@ export default function ExerciseDetailScreen() {
         </Text>
       )}
 
-      {!e.isBuiltin ? (
+      {tab === 'overview' && !e.isBuiltin ? (
         <View style={styles.actions}>
           <Button
             label="Edit exercise"
@@ -224,7 +231,7 @@ export default function ExerciseDetailScreen() {
 const styles = StyleSheet.create({
   image: {
     width: '100%',
-    aspectRatio: 4 / 3,
+    aspectRatio: 16 / 9,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },

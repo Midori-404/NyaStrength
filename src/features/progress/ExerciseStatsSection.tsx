@@ -1,15 +1,23 @@
 import { format } from 'date-fns';
 import { StyleSheet, View } from 'react-native';
 
-import { E1RM_FORMULA_LABELS } from '@/core/e1rm/e1rm';
 import { formatOptions, suggestNext } from '@/core/overload/overload';
-import { defaultIncrement, displayWeight, formatVolume } from '@/core/units/units';
+import { defaultIncrement, displayWeight } from '@/core/units/units';
 import type { ExerciseDetail } from '@/data/repositories/exerciseRepository';
 import { useExerciseRecords, useExerciseStats } from '@/data/queries/history';
 import { useExerciseHistory } from '@/data/queries/exercises';
-import { useProfile } from '@/data/queries/profile';
+import { useProfile, useUnitSystem } from '@/data/queries/profile';
 import { RecordRow } from '@/features/records/RecordRow';
-import { Card, RangeFilter, SectionHeader, StatTile, Text, spacing } from '@/ui';
+import {
+  Card,
+  RangeFilter,
+  SectionHeader,
+  ShowMoreButton,
+  StatTile,
+  Text,
+  spacing,
+  useShowMore,
+} from '@/ui';
 import { ExerciseProgress } from './ExerciseProgress';
 import { useRange } from './useRange';
 
@@ -18,7 +26,6 @@ export function ExerciseStatsSection({ exercise }: { exercise: ExerciseDetail })
   const profile = useProfile();
   const unit = profile.data?.unitSystem ?? 'kg';
   const stats = useExerciseStats(exercise.id);
-  const records = useExerciseRecords(exercise.id);
   const history = useExerciseHistory(exercise.id);
   const { value, setValue, range } = useRange('all');
   const s = stats.data;
@@ -53,7 +60,6 @@ export function ExerciseStatsSection({ exercise }: { exercise: ExerciseDetail })
 
   return (
     <View style={styles.root}>
-      <SectionHeader title="Statistics" />
       <View style={styles.tiles}>
         {usesWeight ? (
           <StatTile
@@ -61,35 +67,26 @@ export function ExerciseStatsSection({ exercise }: { exercise: ExerciseDetail })
             value={s.bestWeight ? w(s.bestWeight.weightKg) : '–'}
             testID="stat-best-weight"
           />
-        ) : null}
-        <StatTile label="Best reps" value={s.bestReps ? String(s.bestReps.reps) : '–'} />
-      </View>
-      <View style={styles.tiles}>
+        ) : (
+          <StatTile label="Best reps" value={s.bestReps ? String(s.bestReps.reps) : '–'} />
+        )}
         {usesWeight ? (
           <StatTile
             label="Est. 1RM"
             value={s.bestE1rm ? `${displayWeight(s.bestE1rm.value, unit, 1)}` : '–'}
             unit={unit}
           />
-        ) : null}
-        <StatTile label="Times done" value={String(s.timesPerformed)} />
+        ) : (
+          <StatTile label="Times done" value={String(s.timesPerformed)} />
+        )}
       </View>
       <View style={styles.tiles}>
-        {usesWeight ? (
-          <StatTile label="Total volume" value={formatVolume(s.totalVolumeKg, unit)} unit={unit} />
-        ) : null}
+        {usesWeight ? <StatTile label="Times done" value={String(s.timesPerformed)} /> : null}
         <StatTile
           label="Last done"
           value={s.lastPerformedAt ? format(s.lastPerformedAt, 'd MMM') : '–'}
         />
       </View>
-      {usesWeight ? (
-        <Text variant="caption" tone="tertiary">
-          Est. 1RM is an estimate ({E1RM_FORMULA_LABELS[profile.data?.e1rmFormula ?? 'epley'].name}:{' '}
-          {E1RM_FORMULA_LABELS[profile.data?.e1rmFormula ?? 'epley'].formula}), using sets of 12
-          reps or fewer.
-        </Text>
-      ) : null}
 
       {suggestion ? (
         <Card testID="exercise-suggestion">
@@ -112,24 +109,38 @@ export function ExerciseStatsSection({ exercise }: { exercise: ExerciseDetail })
         weekStartsOn={profile.data?.weekStartsOn ?? 1}
       />
       <ExerciseProgress exerciseId={exercise.id} range={range} unit={unit} />
-
-      {records.data && records.data.length ? (
-        <>
-          <SectionHeader title={`Personal records (${records.data.length})`} />
-          <Card>
-            {records.data.slice(0, 15).map((r, i, a) => (
-              <RecordRow
-                key={r.id}
-                record={r}
-                unit={unit}
-                showExercise={false}
-                divider={i < a.length - 1}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
     </View>
+  );
+}
+
+/** Every record of one exercise, newest first (exercise detail → Records). */
+export function ExerciseRecordsList({ exerciseId }: { exerciseId: string }) {
+  const unit = useUnitSystem();
+  const records = useExerciseRecords(exerciseId);
+  const page = useShowMore(records.data ?? [], 20);
+  if (!records.data) return null;
+  if (records.data.length === 0) {
+    return (
+      <Text variant="bodySmall" tone="tertiary">
+        No records yet. Your first workout with it sets the baseline; beat it to set a record.
+      </Text>
+    );
+  }
+  return (
+    <>
+      <Card testID="exercise-records">
+        {page.visible.map((r, i) => (
+          <RecordRow
+            key={r.id}
+            record={r}
+            unit={unit}
+            showExercise={false}
+            divider={i < page.visible.length - 1}
+          />
+        ))}
+      </Card>
+      <ShowMoreButton {...page} onPress={page.showMore} />
+    </>
   );
 }
 
