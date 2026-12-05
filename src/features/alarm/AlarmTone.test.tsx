@@ -4,7 +4,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { z } from 'zod';
 
-import AlarmToneScreen from '@/app/alarm-tone';
+import AlarmToneScreen from '@/app/alarm/sound';
 import { ALARM_SETTINGS_KEY } from '@/core/alarm/alarmSettings';
 import type { FakeAlarm } from '../../../tests/helpers/fakeAlarm';
 import { createTestServices, renderWithApp } from '../../../tests/helpers/renderWithApp';

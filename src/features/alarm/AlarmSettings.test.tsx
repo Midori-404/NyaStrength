@@ -6,6 +6,9 @@ import { AppState } from 'react-native';
 import { z } from 'zod';
 
 import AlarmSettingsScreen from '@/app/alarm';
+import AlarmSoundScreen from '@/app/alarm/sound';
+import AlarmTimingScreen from '@/app/alarm/timing';
+import AlarmVibrationScreen from '@/app/alarm/vibration';
 import { ALARM_SETTINGS_KEY, DEFAULT_ALARM_SETTINGS } from '@/core/alarm/alarmSettings';
 import type { FakeAlarm } from '../../../tests/helpers/fakeAlarm';
 import { createTestServices, renderWithApp } from '../../../tests/helpers/renderWithApp';
@@ -30,21 +33,39 @@ jest.setTimeout(60_000);
 afterEach(() => fake.reset());
 
 describe('Alarm sound & vibration', () => {
-  it("shows the phone's alarm tone, volume and vibration support", async () => {
+  it('summarises sound, vibration and timing, each opening its page', async () => {
     const t = await createTestServices();
     const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
-    expect(await screen.findByText('Phone default (Morning Glory)')).toBeTruthy();
-    expect(screen.getByText('5 of 7')).toBeTruthy();
-    expect(screen.getByText('Repeating, strength adjustable')).toBeTruthy();
+    const sound = await screen.findByTestId('alarm-tone');
+    expect(
+      await within(sound).findByText('Phone default (Morning Glory) · phone volume'),
+    ).toBeTruthy();
+    expect(within(screen.getByTestId('alarm-vibration')).getByText('Strong')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('alarm-timing')).getByText('30 s · 10 min · stops after 5 min'),
+    ).toBeTruthy();
+    for (const [id, to] of [
+      ['alarm-tone', '/alarm/sound'],
+      ['alarm-vibration', '/alarm/vibration'],
+      ['alarm-timing', '/alarm/timing'],
+    ] as const) {
+      await fireEvent.press(screen.getByTestId(id));
+      expect(mockRouter.push).toHaveBeenLastCalledWith(to);
+    }
     await r.cleanup();
   });
 
-  it('saves the choices and tests the alarm with them; Stop stops it', async () => {
+  it('saves the choices on their pages and tests the alarm with them; Stop stops it', async () => {
     const t = await createTestServices();
+    const vib = await renderWithApp(<AlarmVibrationScreen />, t.services);
+    await fireEvent(await screen.findByTestId('alarm-vibrate'), 'valueChange', false);
+    await vib.cleanup();
+    const snd = await renderWithApp(<AlarmSoundScreen />, t.services);
+    expect(await screen.findByText(/now 5 of 7/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('75%'));
+    await snd.cleanup();
     const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
     await screen.findByText(/Morning Glory/);
-    await fireEvent(screen.getByTestId('alarm-vibrate'), 'valueChange', false);
-    await fireEvent.press(screen.getByLabelText('75%'));
     await waitFor(async () =>
       expect(await t.services.repositories.kv.get(ALARM_SETTINGS_KEY, z.unknown())).toEqual({
         ...DEFAULT_ALARM_SETTINGS,
@@ -145,14 +166,22 @@ describe('Alarm sound & vibration', () => {
 
   it('sets strength, ring time and snooze lengths; the test rings with them', async () => {
     const t = await createTestServices();
-    const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
-    await screen.findByText(/Morning Glory/);
-    await fireEvent.press(screen.getByLabelText('Gentle'));
-    const pick = (group: string, label: string) =>
-      fireEvent.press(within(screen.getByTestId(group)).getByLabelText(label));
+    const vib = await renderWithApp(<AlarmVibrationScreen />, t.services);
+    await fireEvent.press(await screen.findByLabelText('Gentle'));
+    // Strength only applies while vibrating.
+    await fireEvent(screen.getByTestId('alarm-vibrate'), 'valueChange', false);
+    await waitFor(() => expect(screen.queryByTestId('alarm-strength')).toBeNull());
+    await fireEvent(screen.getByTestId('alarm-vibrate'), 'valueChange', true);
+    await vib.cleanup();
+    const timing = await renderWithApp(<AlarmTimingScreen />, t.services);
+    const pick = async (group: string, label: string) =>
+      fireEvent.press(within(await screen.findByTestId(group)).getByLabelText(label));
     await pick('alarm-ring-minutes', '10 min');
     await pick('alarm-rest-snooze', '1 min');
     await pick('alarm-reminder-snooze', '15 min');
+    await timing.cleanup();
+    const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
+    await screen.findByText(/Morning Glory/);
     await waitFor(async () =>
       expect(await t.services.repositories.kv.get(ALARM_SETTINGS_KEY, z.unknown())).toMatchObject({
         vibrationStrength: 'gentle',
@@ -165,9 +194,6 @@ describe('Alarm sound & vibration', () => {
     expect(mockNative.startRingingAsync).toHaveBeenCalledWith(
       expect.objectContaining({ vibrationAmplitude: 85 }),
     );
-    // Strength only applies while vibrating.
-    await fireEvent(screen.getByTestId('alarm-vibrate'), 'valueChange', false);
-    expect(screen.queryByTestId('alarm-strength')).toBeNull();
     await r.cleanup();
   });
 
@@ -181,15 +207,6 @@ describe('Alarm sound & vibration', () => {
     expect(await t.services.repositories.kv.get(ALARM_SETTINGS_KEY, z.unknown())).toMatchObject({
       reminders: true,
     });
-    await r.cleanup();
-  });
-
-  it('opens the tone picker', async () => {
-    const t = await createTestServices();
-    const r = await renderWithApp(<AlarmSettingsScreen />, t.services);
-    expect(await screen.findByText('Phone default (Morning Glory)')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('alarm-tone'));
-    expect(mockRouter.push).toHaveBeenCalledWith('/alarm-tone');
     await r.cleanup();
   });
 });
