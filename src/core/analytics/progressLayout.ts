@@ -44,9 +44,16 @@ export const TRAINING_SECTIONS: readonly ProgressSectionId[] = [
 export type ProgressLayoutItem = { id: ProgressSectionId; visible: boolean };
 export type ProgressLayout = ProgressLayoutItem[];
 
+/** Shown until the user customises: a short screen; the rest is one tap away. */
+const SHOWN_BY_DEFAULT: ReadonlySet<ProgressSectionId> = new Set([
+  'summary',
+  'volumePerPeriod',
+  'exercise',
+]);
+
 export const DEFAULT_PROGRESS_LAYOUT: ProgressLayout = PROGRESS_SECTIONS.map((id) => ({
   id,
-  visible: true,
+  visible: SHOWN_BY_DEFAULT.has(id),
 }));
 
 /** Loose schema: unknown ids are tolerated here and dropped by normalizeProgressLayout. */

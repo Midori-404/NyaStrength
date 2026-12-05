@@ -10,8 +10,13 @@ import {
 } from './progressLayout';
 
 describe('progress layout', () => {
-  it('defaults to every section, visible, in the standard order', () => {
-    expect(visibleSections(DEFAULT_PROGRESS_LAYOUT)).toEqual([...PROGRESS_SECTIONS]);
+  it('defaults to a short screen: summary, volume per week and exercise progress', () => {
+    expect(visibleSections(DEFAULT_PROGRESS_LAYOUT)).toEqual([
+      'summary',
+      'volumePerPeriod',
+      'exercise',
+    ]);
+    expect(DEFAULT_PROGRESS_LAYOUT.map((i) => i.id)).toEqual([...PROGRESS_SECTIONS]);
     expect(isDefaultLayout(DEFAULT_PROGRESS_LAYOUT)).toBe(true);
   });
 
@@ -41,11 +46,11 @@ describe('progress layout', () => {
   });
 
   it('toggles visibility without mutating', () => {
-    const hidden = toggleSection(DEFAULT_PROGRESS_LAYOUT, 'duration');
-    expect(visibleSections(hidden)).not.toContain('duration');
-    expect(visibleSections(DEFAULT_PROGRESS_LAYOUT)).toContain('duration');
-    expect(isDefaultLayout(hidden)).toBe(false);
-    expect(isDefaultLayout(toggleSection(hidden, 'duration'))).toBe(true);
+    const shown = toggleSection(DEFAULT_PROGRESS_LAYOUT, 'duration');
+    expect(visibleSections(shown)).toContain('duration');
+    expect(visibleSections(DEFAULT_PROGRESS_LAYOUT)).not.toContain('duration');
+    expect(isDefaultLayout(shown)).toBe(false);
+    expect(isDefaultLayout(toggleSection(shown, 'duration'))).toBe(true);
   });
 
   it('moves sections up and down and ignores moves past either end', () => {

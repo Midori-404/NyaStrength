@@ -4,17 +4,18 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { RECORD_TYPES, type RecordType } from '@/core/domain/enums';
 import { BADGES } from '@/core/records/badges';
-import { RECORD_TYPE_LABELS } from '@/core/records/records';
+import { displayWeight } from '@/core/units/units';
 import { useBadges, useRecentRecords } from '@/data/queries/history';
 import { useUnitSystem } from '@/data/queries/profile';
 import { badgeInfo } from '@/features/records/badgeMeta';
-import { RecordRow } from '@/features/records/RecordRow';
+import { bestPerExercise } from '@/features/records/best';
+import { formatRecordValue } from '@/features/records/format';
 import {
+  Button,
   Card,
-  Chip,
   EmptyState,
+  ListRow,
   Screen,
   SectionHeader,
   ShowMoreButton,
@@ -25,76 +26,110 @@ import {
   useShowMore,
 } from '@/ui';
 
+/** One badge tile: gold when earned, a lock and the goal when not. */
+function Badge({ badgeKey, achievedAt }: { badgeKey: string; achievedAt: number | null }) {
+  const b = BADGES.find((x) => x.key === badgeKey)!;
+  const info = badgeInfo(b.key)!;
+  const got = achievedAt !== null;
+  return (
+    <View
+      style={[styles.badge, got ? styles.badgeEarned : styles.badgeLocked]}
+      accessible
+      aria-label={`${b.title}: ${got ? `earned ${format(achievedAt, 'd MMMM yyyy')}` : `not yet earned. ${b.description}`}`}
+      testID={`badge-${b.key}`}
+    >
+      <Ionicons
+        name={got ? info.iconName : 'lock-closed-outline'}
+        size={24}
+        color={got ? colors.prGold : colors.textTertiary}
+      />
+      <Text variant="label" align="center" numberOfLines={2}>
+        {b.title}
+      </Text>
+      <Text variant="caption" tone="tertiary" align="center" numberOfLines={3}>
+        {got ? format(achievedAt, 'd MMM yyyy') : b.description}
+      </Text>
+    </View>
+  );
+}
+
 export default function RecordsScreen() {
   const unit = useUnitSystem();
   const badges = useBadges();
-  const records = useRecentRecords(500);
-  const [type, setType] = useState<RecordType | null>(null);
+  const records = useRecentRecords(1000);
+  const [allBadges, setAllBadges] = useState(false);
   const earned = useMemo(() => new Map((badges.data ?? []).map((b) => [b.key, b])), [badges.data]);
-  const list = (records.data ?? []).filter((r) => !type || r.recordType === type);
-  const page = useShowMore(list);
+  const bests = useMemo(() => bestPerExercise(records.data ?? []), [records.data]);
+  const page = useShowMore(bests);
+  const earnedList = BADGES.filter((b) => earned.has(b.key));
 
   return (
     <Screen title="Records & badges" back testID="records-screen">
-      <SectionHeader title={`Badges (${earned.size}/${BADGES.length})`} />
-      <View style={styles.grid}>
-        {BADGES.map((b) => {
-          const got = earned.get(b.key);
-          const info = badgeInfo(b.key)!;
-          return (
-            <View
-              key={b.key}
-              style={[styles.badge, got ? styles.badgeEarned : styles.badgeLocked]}
-              accessible
-              aria-label={`${b.title}: ${got ? `earned ${format(got.achievedAt, 'd MMMM yyyy')}` : `not yet earned. ${b.description}`}`}
-              testID={`badge-${b.key}`}
-            >
-              <Ionicons
-                name={got ? info.iconName : 'lock-closed-outline'}
-                size={24}
-                color={got ? colors.prGold : colors.textTertiary}
-              />
-              <Text variant="label" align="center" numberOfLines={2}>
-                {b.title}
-              </Text>
-              <Text variant="caption" tone="tertiary" align="center" numberOfLines={3}>
-                {got ? format(got.achievedAt, 'd MMM yyyy') : b.description}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-
-      <SectionHeader title="Personal records" />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        <Chip label="All" selected={type === null} onPress={() => setType(null)} />
-        {RECORD_TYPES.map((t) => (
-          <Chip
-            key={t}
-            label={RECORD_TYPE_LABELS[t]}
-            selected={type === t}
-            onPress={() => setType(t)}
+      <SectionHeader
+        title={`Badges · ${earned.size} of ${BADGES.length}`}
+        right={
+          <Button
+            label={allBadges ? 'Show less' : 'See all'}
+            variant="ghost"
+            onPress={() => setAllBadges((v) => !v)}
+            testID="badges-toggle"
           />
-        ))}
-      </ScrollView>
-      {list.length ? (
+        }
+      />
+      {allBadges ? (
+        <View style={styles.grid}>
+          {BADGES.map((b) => (
+            <Badge
+              key={b.key}
+              badgeKey={b.key}
+              achievedAt={earned.get(b.key)?.achievedAt ?? null}
+            />
+          ))}
+        </View>
+      ) : earnedList.length ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.strip}
+          testID="badges-strip"
+        >
+          {earnedList.map((b) => (
+            <View key={b.key} style={styles.stripItem}>
+              <Badge badgeKey={b.key} achievedAt={earned.get(b.key)!.achievedAt} />
+            </View>
+          ))}
+        </ScrollView>
+      ) : (
+        <Text variant="bodySmall" tone="tertiary">
+          Your first workout earns your first badge.
+        </Text>
+      )}
+
+      <SectionHeader title={`Best per exercise${bests.length ? ` · ${bests.length}` : ''}`} />
+      {bests.length ? (
         <>
-          <Card>
-            {page.visible.map((r, i) => (
-              <RecordRow
-                key={r.id}
-                record={r}
-                unit={unit}
+          <Card padded={false}>
+            {page.visible.map((e, i) => (
+              <ListRow
+                key={e.exerciseId}
+                title={e.exerciseName}
+                subtitle={[
+                  e.top ? formatRecordValue(e.top, unit) : null,
+                  e.e1rm ? `e1RM ${displayWeight(e.e1rm.value, unit, 1)} ${unit}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                value={format(e.lastAt, 'd MMM')}
+                onPress={() => router.push(`/exercises/${e.exerciseId}`)}
                 divider={i < page.visible.length - 1}
-                onPress={() => router.push(`/exercises/${r.exerciseId}`)}
+                testID={`best-${e.exerciseName}`}
               />
             ))}
           </Card>
           <ShowMoreButton {...page} onPress={page.showMore} />
+          <Text variant="caption" tone="tertiary">
+            Tap an exercise for its full record history.
+          </Text>
         </>
       ) : (
         <EmptyState
@@ -120,5 +155,6 @@ const styles = StyleSheet.create({
   },
   badgeEarned: { backgroundColor: 'rgba(242, 193, 78, 0.08)', borderColor: colors.prGold },
   badgeLocked: { backgroundColor: colors.surface, borderColor: colors.border, opacity: 0.7 },
-  chips: { gap: spacing.sm },
+  strip: { gap: spacing.sm },
+  stripItem: { width: 104 },
 });

@@ -58,6 +58,7 @@ export default function ProgressScreen() {
 
   const nothingYet = points.isSuccess && points.data.length === 0 && value.key === 'all';
   const sections = visibleSections(layout.data ?? DEFAULT_PROGRESS_LAYOUT);
+  const hiddenCount = (layout.data ?? DEFAULT_PROGRESS_LAYOUT).length - sections.length;
   const firstTraining = sections.find((id) => TRAINING_SECTIONS.includes(id));
 
   const renderSection = (id: ProgressSectionId): ReactNode => {
@@ -175,6 +176,14 @@ export default function ProgressScreen() {
       ) : (
         sections.map((id) => <Fragment key={id}>{renderSection(id)}</Fragment>)
       )}
+      {hiddenCount > 0 && sections.length > 0 ? (
+        <Button
+          label={`${hiddenCount} more chart${hiddenCount === 1 ? '' : 's'} hidden · Customize`}
+          variant="ghost"
+          onPress={() => setCustomizing(true)}
+          testID="progress-hidden-hint"
+        />
+      ) : null}
       <CustomizeProgressSheet
         visible={customizing}
         layout={layout.data ?? DEFAULT_PROGRESS_LAYOUT}

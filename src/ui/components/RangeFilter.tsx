@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useToday } from '@/lib/hooks/useToday';
 import {
-  RANGE_KEYS,
+  SHOWN_RANGE_KEYS,
   RANGE_LABELS,
   customRange,
   type DateRange,
@@ -52,7 +52,7 @@ export function RangeFilter({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
       >
-        {RANGE_KEYS.map((k) => (
+        {SHOWN_RANGE_KEYS.map((k) => (
           <Chip
             key={k}
             label={

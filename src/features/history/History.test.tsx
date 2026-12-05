@@ -1,6 +1,7 @@
 /**
  * History, workout editing and Progress, rendered over a real SQLite database.
  */
+import { format } from 'date-fns';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import HistoryDetailScreen from '@/app/history/[id]';
@@ -49,9 +50,19 @@ describe('History tab', () => {
       within(screen.getByTestId('history-row-Push Again')).getByLabelText(/personal records/),
     ).toBeTruthy();
 
+    // Workouts sit under a month heading with its count; the exercise list is hidden.
+    const month = screen.getByTestId(`history-month-${format(Date.now() - DAY, 'yyyy-MM')}`);
+    expect(within(month).getByText(/workouts?$/)).toBeTruthy();
+    expect(within(screen.getByTestId('history-row-Leg Day')).queryByText(/Squat/)).toBeNull();
+
+    // Search sits behind the search button; while searching, rows show their exercises.
+    expect(screen.queryByTestId('history-search')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-search-toggle'));
     await fireEvent.changeText(screen.getByTestId('history-search'), 'squat');
     await waitFor(() => expect(screen.queryByTestId('history-row-Push Again')).toBeNull());
-    expect(screen.getByTestId('history-row-Leg Day')).toBeTruthy();
+    expect(within(screen.getByTestId('history-row-Leg Day')).getByText(/Squat/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-clear'));
+    expect(await screen.findByTestId('history-row-Push Again')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('history-row-Leg Day'));
     expect(mockRouter.push).toHaveBeenCalledWith({
@@ -108,16 +119,23 @@ describe('Editing a past workout', () => {
 });
 
 describe('Progress and Home', () => {
-  it('shows totals, charts and recent records', async () => {
+  it('shows totals and the key charts; the rest is one tap away', async () => {
     const t = await withHistory();
     const r = await renderWithApp(<ProgressScreen />, t.services);
     expect(await screen.findByLabelText('Workouts: 3')).toBeTruthy();
     expect(screen.getByTestId('chart-weekly-volume')).toBeTruthy();
-    // The bench PR appears in the record list (and as the exercise chart's headline).
-    expect((await screen.findAllByText('105 kg × 5')).length).toBeGreaterThanOrEqual(2);
-    // Switching to 7 days still includes all three (they are within the last 3 days).
-    await fireEvent.press(screen.getByTestId('range-7d'));
+    // The bench PR is the exercise chart's headline.
+    expect((await screen.findAllByText('105 kg × 5')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByTestId('progress-hidden-hint')).toHaveTextContent(
+      '5 more charts hidden · Customize',
+    );
+    // Ranges: 1M · 3M · 1Y · All · Custom. A month still includes all three.
+    expect(screen.queryByTestId('range-7d')).toBeNull();
+    await fireEvent.press(screen.getByTestId('range-30d'));
     expect(await screen.findByLabelText('Workouts: 3')).toBeTruthy();
+    // Body measurements and Records open from the header.
+    await fireEvent.press(screen.getByTestId('progress-records'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/records');
     await r.cleanup();
   });
 

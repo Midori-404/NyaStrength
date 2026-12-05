@@ -18,10 +18,12 @@ import {
 
 export const RANGE_KEYS = ['7d', '30d', '90d', '6m', '1y', 'all', 'custom'] as const;
 export type RangeKey = (typeof RANGE_KEYS)[number];
+/** The ranges offered as chips (7 days and 6 months stay valid, e.g. in saved choices). */
+export const SHOWN_RANGE_KEYS: readonly RangeKey[] = ['30d', '90d', '1y', 'all', 'custom'];
 export const RANGE_LABELS: Record<RangeKey, string> = {
   '7d': '7D',
-  '30d': '30D',
-  '90d': '90D',
+  '30d': '1M',
+  '90d': '3M',
   '6m': '6M',
   '1y': '1Y',
   all: 'All',

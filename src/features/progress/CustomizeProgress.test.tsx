@@ -38,20 +38,11 @@ const storedLayout = async (t: Awaited<ReturnType<typeof createTestServices>>) =
 const order = () => screen.getAllByTestId(SECTION_IDS).map((n) => n.props.testID as string);
 
 describe('Customize Progress', () => {
-  it('shows every section by default', async () => {
+  it('shows a short screen by default', async () => {
     const t = await withData();
     const r = await renderWithApp(<ProgressScreen />, t.services);
     await screen.findByLabelText('Workouts: 2');
-    expect(order()).toEqual([
-      'section-summary',
-      'chart-weekly-volume',
-      'chart-weekly-workouts',
-      'chart-workout-volume',
-      'chart-workout-reps',
-      'chart-workout-duration',
-      'section-exercise',
-      'section-records',
-    ]);
+    expect(order()).toEqual(['section-summary', 'chart-weekly-volume', 'section-exercise']);
     await r.cleanup();
   });
 
@@ -62,10 +53,11 @@ describe('Customize Progress', () => {
 
     await fireEvent.press(screen.getByTestId('progress-customize'));
     expect(await screen.findByTestId('customize-progress')).toBeTruthy();
-    await fireEvent(screen.getByTestId('customize-toggle-volumePerWorkout'), 'valueChange', false);
-    await fireEvent(screen.getByTestId('customize-toggle-repsPerWorkout'), 'valueChange', false);
-    await waitFor(() => expect(screen.queryByTestId('chart-workout-volume')).toBeNull());
-    expect(screen.queryByTestId('chart-workout-reps')).toBeNull();
+    await fireEvent(screen.getByTestId('customize-toggle-volumePerPeriod'), 'valueChange', false);
+    await fireEvent(screen.getByTestId('customize-toggle-duration'), 'valueChange', true);
+    await fireEvent(screen.getByTestId('customize-toggle-records'), 'valueChange', true);
+    await waitFor(() => expect(screen.queryByTestId('chart-weekly-volume')).toBeNull());
+    expect(screen.getByTestId('chart-workout-duration')).toBeTruthy();
 
     // Records to the top: up past the 7 sections above it; the extra press is a no-op.
     for (let i = 0; i < 8; i++) await fireEvent.press(screen.getByTestId('customize-up-records'));
@@ -76,8 +68,6 @@ describe('Customize Progress', () => {
     expect(order()).toEqual([
       'section-records',
       'section-summary',
-      'chart-weekly-volume',
-      'chart-weekly-workouts',
       'chart-workout-duration',
       'section-exercise',
     ]);
@@ -85,7 +75,7 @@ describe('Customize Progress', () => {
     await waitFor(async () => {
       const saved = await storedLayout(t);
       expect(saved[0]).toEqual({ id: 'records', visible: true });
-      expect(saved.find((i) => i.id === 'volumePerWorkout')?.visible).toBe(false);
+      expect(saved.find((i) => i.id === 'volumePerPeriod')?.visible).toBe(false);
     });
     await r.cleanup();
   });
@@ -104,7 +94,7 @@ describe('Customize Progress', () => {
     await fireEvent.press(screen.getByTestId('progress-customize'));
     await fireEvent.press(await screen.findByTestId('customize-reset'));
     await waitFor(() => expect(order()[0]).toBe('section-summary'));
-    expect(order()).toHaveLength(8);
+    expect(order()).toEqual(['section-summary', 'chart-weekly-volume', 'section-exercise']);
     expect(screen.getByTestId('customize-reset')).toBeDisabled();
     await r.cleanup();
   });

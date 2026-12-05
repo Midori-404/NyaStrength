@@ -34,7 +34,7 @@ export default function MetricDetailScreen() {
   const type = types.data?.find((t) => t.id === typeId);
   const list = useMemo(() => entries.data ?? [], [entries.data]);
   const newestFirst = useMemo(() => [...list].reverse(), [list]);
-  const page = useShowMore(newestFirst);
+  const page = useShowMore(newestFirst, 10);
   if (!type) {
     return (
       <Screen title="Measurement" back>
