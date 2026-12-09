@@ -45,6 +45,7 @@ If your phone can't reach your computer on the same Wi-Fi, use `npx expo start -
 | `npm run seed:exercises -- <path/to/free-exercise-db/exercises.json>` | Rebuild the built-in exercise seed                                                               |
 | `npm run smoke:web`                                                   | Web export plus a Playwright smoke test of a full workout, History and Progress (needs Chromium) |
 | `node scripts/generate-rest-sound.mjs`                                | Regenerate the rest-complete chime (`assets/sounds/rest-complete.wav`)                           |
+| `npx knip`                                                            | Find unused files, exports and dependencies (not a project dependency; see note below)           |
 
 `npm test` also runs the **sync tests against a real PostgreSQL server**. It starts a throwaway one automatically when PostgreSQL is installed (`pg_config` on the PATH or `/usr/lib/postgresql/<version>/bin`), or uses `TEST_DATABASE_URL` if you set it. Without PostgreSQL those suites are skipped with a notice; everything else still runs.
 
@@ -269,6 +270,13 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 ---
 
 ## Completed features
+
+### Code cleanup (your request)
+
+- **Removed:** code used nowhere (`plateInventoryFor`, the `useSession` hook, the `theme` and `motion` token objects, the `Plate` and `TemplateExerciseDraft` types, nine unused `*Repository` type aliases); redundant re-exports; the `export` keyword from about 95 names only used inside their own file; a copied chart y-axis block (now one `YAxisGrid`).
+- **Checked and kept:** all dependencies are used; every screen is reachable; every asset is referenced; no unused repository or service methods; no commented-out code, TODOs or debug logging; every lint suppression is still needed and explains why.
+- **`npx knip` false positives** (keep them): `babel.config.js`, `metro.config.js` and `plugins/withReleaseSigning.cjs` are loaded by Expo; `babel-preset-expo` and `babel-plugin-inline-import` are used by the Babel config; `scripts/generate-rest-sound.mjs` is a documented tool; `playwright` is installed globally for the smoke test and icon script; `expo-updates` is not referenced; the exported UI-kit prop types are the kit's public interface.
+- **Left as is on purpose:** similar database queries in the repositories (different columns and filters; merging them would mean a query builder), and the loading/error screens (each has its own title and back action).
 
 ### Finish idle workouts (your request)
 
