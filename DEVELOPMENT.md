@@ -95,6 +95,8 @@ Optional, so the APK has accounts and sync: `EXPO_PUBLIC_SUPABASE_URL` and `EXPO
   ```
   The APK is attached to a new release on the repository's **Releases** page.
 
+**Release text:** the workflow publishes `release-notes/<version>.md` (what's new, for people using the app) followed by install instructions; see `release-notes/README.md`. A test fails if the version in `app.json` has no notes file, so a new version can't be forgotten.
+
 **Names:** the release is called `NyaStrength v1.1.0` and the file `NyaStrength-1.1.0.apk`, from `"version"` in `app.json`. Each version gets one release: to publish again, raise the version first (for example 1.1.0 → 1.1.1). If that version already has a release, the workflow stops with a message saying so (the APK is still downloadable from that run's **Artifacts**); it never deletes a release by itself.
 
 **Installing:** open the release on the Android phone, download `NyaStrength-….apk`, open it, and allow your browser to install apps when asked. Google Play Protect may warn about an app from outside the Play Store; choose to install anyway. Each build has a higher build number inside the APK (not in its name), so it installs over the previous one and keeps the data.

@@ -4,6 +4,8 @@
 #   Manually: Actions → "Android APK" → Run workflow (tick "Publish" for a Release)
 #   By tag:   push a tag like v1.0.0 → the APK is built and released automatically
 #
+# Release text: release-notes/<version>.md (version from app.json) plus install instructions.
+#
 # Needs these repository secrets (Settings → Secrets and variables → Actions):
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # Optional, for accounts and sync inside the APK:
@@ -133,5 +135,17 @@ jobs:
             echo "::error::A release named $tag already exists. Change \"version\" in app.json (for example to the next number) and run this again. The APK is still attached to this run under Artifacts."
             exit 1
           fi
-          notes="Install on Android: open this page on your phone, download **$FILE**, open it and allow installing from your browser if asked. It installs over an earlier NyaStrength APK and keeps your data."
-          gh release create "$tag" "$FILE" --target "$GITHUB_SHA" --title "NyaStrength $tag" --notes "$notes" --generate-notes
+          # What's new: release-notes/<version>.md (written before releasing), then how to install.
+          notes="$RUNNER_TEMP/release-notes.md"
+          if [ -f "release-notes/${VERSION}.md" ]; then
+            cat "release-notes/${VERSION}.md" > "$notes"
+            printf '\n' >> "$notes"
+          else
+            : > "$notes"
+            echo "::warning::No release-notes/${VERSION}.md, so the release only says how to install. Add the file (see release-notes/README.md) and edit the release to add what's new."
+          fi
+          {
+            echo "### Install"
+            echo "Open this page on your Android phone, download **$FILE**, open it, and allow installing from your browser if asked. It installs over an earlier NyaStrength APK and **keeps your data**."
+          } >> "$notes"
+          gh release create "$tag" "$FILE" --target "$GITHUB_SHA" --title "NyaStrength $tag" --notes-file "$notes" --generate-notes
