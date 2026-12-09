@@ -40,7 +40,7 @@ export async function readFormula(
 }
 
 /** Completed-workout history of one exercise as engine input. */
-export async function loadPerformances(
+async function loadPerformances(
   db: Queryable,
   exerciseId: string,
 ): Promise<{ loadType: LoadType | null; performances: Performance[] }> {

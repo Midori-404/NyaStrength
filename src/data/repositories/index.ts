@@ -12,9 +12,6 @@ import { createRemindersRepository } from './remindersRepository';
 import { createRoutineRepository } from './routineRepository';
 import { createSessionRepository } from './sessionRepository';
 
-export type { RepositoryContext } from './context';
-export { ActiveSessionError } from './shared';
-
 /** All repositories, built from one context. Feature phases add their repositories here. */
 export function createRepositories(ctx: RepositoryContext) {
   return {

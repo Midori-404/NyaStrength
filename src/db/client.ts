@@ -9,7 +9,7 @@ import { createExpoTransport } from './expoTransport';
 import { createGate, type DatabaseGate } from './gate';
 import { createDrizzle } from './transport';
 
-export const DATABASE_NAME = 'nyastrength.db';
+const DATABASE_NAME = 'nyastrength.db';
 
 let pending: Promise<DatabaseGate> | null = null;
 

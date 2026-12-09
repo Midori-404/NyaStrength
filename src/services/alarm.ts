@@ -13,14 +13,14 @@ import {
   type NyaAlarmModule,
 } from '../../modules/nya-alarm';
 
-export type { AlarmCapabilities, AlarmChange, AlarmPermissions, AlarmSettingKind, AlarmTone };
+export type { AlarmPermissions, AlarmSettingKind, AlarmTone };
 
 /** Test rings stop by themselves after this long. */
 export const TEST_RING_SECONDS = 30;
 /** A tone preview in the picker plays this long. */
 export const PREVIEW_SECONDS = 8;
 
-export type AlarmRequest = {
+type AlarmRequest = {
   id: string;
   /** Epoch milliseconds. */
   at: number;

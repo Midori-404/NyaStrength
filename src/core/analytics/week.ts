@@ -15,7 +15,7 @@ export type WeekWorkout = {
   recordCount: number;
 };
 
-export type WeekTotals = {
+type WeekTotals = {
   workouts: number;
   activeDays: number;
   volumeKg: number;
@@ -25,9 +25,9 @@ export type WeekTotals = {
   records: number;
 };
 
-export type WeekDay<T> = { date: number; workouts: T[] };
+type WeekDay<T> = { date: number; workouts: T[] };
 
-export type WeekBounds = { start: number; end: number };
+type WeekBounds = { start: number; end: number };
 
 /** Start (local midnight) and last millisecond of the week containing `at`. DST-safe. */
 export function weekBounds(at: number | Date, weekStartsOn: 0 | 1 | 6): WeekBounds {

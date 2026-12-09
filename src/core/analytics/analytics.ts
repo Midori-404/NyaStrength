@@ -62,7 +62,7 @@ export function dayKey(t: number): string {
   return format(t, 'yyyy-MM-dd');
 }
 
-export type WeekBucket = { weekStart: number; count: number; total: number };
+type WeekBucket = { weekStart: number; count: number; total: number };
 
 /**
  * Groups values into calendar weeks covering [from, to] — including EMPTY weeks, so gaps in
@@ -92,7 +92,7 @@ export function weeklyBuckets(
   return buckets;
 }
 
-export type MonthBucket = { monthStart: number; count: number; total: number };
+type MonthBucket = { monthStart: number; count: number; total: number };
 
 /** Like weeklyBuckets, by calendar month (used when a range has too many weeks to read). */
 export function monthlyBuckets(
@@ -217,7 +217,7 @@ export function downsample<T extends { x: number; y: number }>(
   return sampled;
 }
 
-export type CalendarDay = { date: number; key: string; inMonth: boolean; isToday: boolean };
+type CalendarDay = { date: number; key: string; inMonth: boolean; isToday: boolean };
 
 /** Weeks (rows of 7 days) covering the month of `month`, starting on `weekStartsOn`. */
 export function monthGrid(month: number, weekStartsOn: 0 | 1 | 6, now: number): CalendarDay[][] {

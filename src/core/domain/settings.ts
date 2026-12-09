@@ -4,15 +4,14 @@
  */
 import { z } from 'zod';
 
-import { EQUIPMENT, type Equipment, type UnitSystem } from './enums';
+import { EQUIPMENT, type Equipment } from './enums';
 
-export const plateSchema = z.object({
+const plateSchema = z.object({
   /** Plate weight in the inventory's own unit (a 45 lb plate is stored as 45 in the lb set). */
   weight: z.number().positive().max(100),
   /** Number of PAIRS available (one per side). */
   pairs: z.number().int().min(0).max(20),
 });
-export type Plate = z.infer<typeof plateSchema>;
 
 export const plateInventorySchema = z.object({
   barWeight: z.number().min(0).max(100),
@@ -48,13 +47,13 @@ export const trainingPreferencesSchema = z.object({
 });
 export type TrainingPreferences = z.infer<typeof trainingPreferencesSchema>;
 
-export const DEFAULT_KG_PLATES: PlateInventory = {
+const DEFAULT_KG_PLATES: PlateInventory = {
   barWeight: 20,
   collarWeight: 0,
   plates: [25, 20, 15, 10, 5, 2.5, 1.25, 0.5].map((weight) => ({ weight, pairs: 4 })),
 };
 
-export const DEFAULT_LB_PLATES: PlateInventory = {
+const DEFAULT_LB_PLATES: PlateInventory = {
   barWeight: 45,
   collarWeight: 0,
   plates: [55, 45, 35, 25, 10, 5, 2.5, 1.25].map((weight) => ({ weight, pairs: 4 })),
@@ -109,8 +108,4 @@ export function parseTrainingPreferences(value: unknown): TrainingPreferences {
   const merged = { ...DEFAULT_TRAINING_PREFERENCES, ...partial };
   const parsed = trainingPreferencesSchema.safeParse(merged);
   return parsed.success ? parsed.data : DEFAULT_TRAINING_PREFERENCES;
-}
-
-export function plateInventoryFor(settings: EquipmentSettings, unit: UnitSystem): PlateInventory {
-  return settings.plates[unit];
 }

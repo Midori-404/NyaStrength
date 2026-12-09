@@ -50,7 +50,7 @@ export type SyncRemote = {
   pull(since: number, limit: number): Promise<PullPage>;
 };
 
-export type SyncResult = { pushed: number; pulled: number; applied: number };
+type SyncResult = { pushed: number; pulled: number; applied: number };
 
 export class OwnerMismatchError extends Error {
   constructor(readonly ownerId: string) {
@@ -68,7 +68,7 @@ const columnsOf = (spec: SyncTableSpec) =>
   getTableColumns(spec.table) as unknown as Record<string, SQLiteColumn>;
 const col = (spec: SyncTableSpec, prop: string) => columnsOf(spec)[prop]!;
 
-export type SyncEngineOptions = {
+type SyncEngineOptions = {
   gate: DatabaseGate;
   bus: ChangeBus;
   now: Clock;

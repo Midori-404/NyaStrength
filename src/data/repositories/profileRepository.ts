@@ -111,5 +111,3 @@ export function createProfileRepository(ctx: RepositoryContext) {
     },
   };
 }
-
-export type ProfileRepository = ReturnType<typeof createProfileRepository>;

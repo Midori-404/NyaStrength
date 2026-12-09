@@ -8,7 +8,7 @@
  */
 export const IDLE_FINISH_CHOICES = [null, 15, 30, 45, 60, 90, 120] as const;
 
-export type IdleCandidate = { status: string; lastActivityAt: number };
+type IdleCandidate = { status: string; lastActivityAt: number };
 
 /** When the workout would be finished (null: never, because it is off or the workout paused). */
 export function idleFinishAt(s: IdleCandidate, minutes: number | null): number | null {

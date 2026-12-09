@@ -1,6 +1,6 @@
 import type { RecordView } from '@/data/repositories/sessionRepository';
 
-export type ExerciseBest = {
+type ExerciseBest = {
   exerciseId: string;
   exerciseName: string;
   /** Heaviest set (or, for bodyweight exercises, most reps). */

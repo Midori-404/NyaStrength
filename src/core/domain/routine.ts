@@ -27,7 +27,7 @@ export const templateSetSchema = z
     { message: 'Minimum reps must not exceed maximum reps', path: ['targetRepsMax'] },
   );
 
-export const templateExerciseSchema = z.object({
+const templateExerciseSchema = z.object({
   id: z.string().optional(),
   exerciseId: z.string().min(1),
   supersetGroupId: z.string().nullable(),
@@ -46,7 +46,7 @@ export const templateDraftSchema = z.object({
 });
 
 export type TemplateSetDraft = z.input<typeof templateSetSchema>;
-export type TemplateExerciseDraft = z.input<typeof templateExerciseSchema>;
+
 export type TemplateDraft = z.input<typeof templateDraftSchema>;
 
 export const programInputSchema = z.object({

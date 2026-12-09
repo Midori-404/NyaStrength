@@ -11,7 +11,7 @@ export function combineDateTime(day: number, hour: number, minute: number): numb
   }).getTime();
 }
 
-export type DateTimeParts = { day: number; hour: number; minute: number };
+type DateTimeParts = { day: number; hour: number; minute: number };
 
 export function splitDateTime(t: number): DateTimeParts {
   const d = new Date(t);

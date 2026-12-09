@@ -37,10 +37,10 @@ export type AccountState = {
   lastSyncAt: number | null;
 };
 
-export type SyncReason =
+type SyncReason =
   'start' | 'sign-in' | 'foreground' | 'network' | 'local-change' | 'interval' | 'manual' | 'retry';
 
-export type CloudControllerDeps = {
+type CloudControllerDeps = {
   cloud: Cloud | null;
   engine: SyncEngine;
   data: DataRepository;
@@ -54,8 +54,8 @@ export type CloudControllerDeps = {
   intervalMs?: number;
 };
 
-export const RETRY_BASE_MS = 5_000;
-export const RETRY_MAX_MS = 5 * 60_000;
+const RETRY_BASE_MS = 5_000;
+const RETRY_MAX_MS = 5 * 60_000;
 const SYNCED = new Set<TableName>(SYNC_TABLES.map((s) => s.local));
 
 export function retryDelay(failures: number): number {

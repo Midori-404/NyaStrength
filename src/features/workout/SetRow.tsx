@@ -6,7 +6,7 @@ import type { LoadType } from '@/core/domain/enums';
 import { displayWeight, type WeightUnit } from '@/core/units/units';
 import type { SessionSetView } from '@/data/repositories/sessionRepository';
 import { Text, colors, radius, spacing, touch } from '@/ui';
-import { formatDuration, SET_TYPE_SHORT } from './format';
+import { SET_TYPE_SHORT } from './format';
 import type { SetField } from './keypad';
 
 export type Columns = {
@@ -117,7 +117,7 @@ const shallowEqual = (a: object, b: object) => {
  * small value objects rebuilt on every render of the card: those are compared by value. This
  * lets completing one set re-render only the rows that actually changed.
  */
-export function setRowPropsEqual(a: SetRowProps, b: SetRowProps): boolean {
+function setRowPropsEqual(a: SetRowProps, b: SetRowProps): boolean {
   for (const key of Object.keys(a) as (keyof SetRowProps)[]) {
     if (key === 'columns' || key === 'suggestion') {
       if (!shallowEqual(a[key], b[key])) return false;
@@ -312,8 +312,6 @@ export function ColumnHeader({
     </View>
   );
 }
-
-export { formatDuration };
 
 const styles = StyleSheet.create({
   row: {

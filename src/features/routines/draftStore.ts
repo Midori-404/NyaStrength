@@ -24,7 +24,7 @@ export type DraftExercise = {
   instructions: string | null;
   sets: DraftSet[];
 };
-export type Draft = {
+type Draft = {
   id?: string;
   name: string;
   programId: string | null;

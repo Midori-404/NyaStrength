@@ -19,7 +19,7 @@ import { createDeviceNotifier } from './deviceNotifier';
 
 const cloudConfig = readCloudConfig();
 
-export type BootState =
+type BootState =
   | { status: 'loading' }
   | { status: 'ready'; services: AppServices }
   | { status: 'error'; error: unknown };

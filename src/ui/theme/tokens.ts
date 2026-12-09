@@ -70,11 +70,3 @@ export const typography = {
 } as const satisfies Record<string, Variant>;
 
 export type TypographyVariant = keyof typeof typography;
-
-export const motion = {
-  fast: 150,
-  normal: 200,
-} as const;
-
-export const theme = { colors, spacing, radius, touch, fonts, typography, motion } as const;
-export type Theme = typeof theme;

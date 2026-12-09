@@ -572,5 +572,3 @@ export function createRoutineRepository(ctx: RepositoryContext) {
   };
   return api;
 }
-
-export type RoutineRepository = ReturnType<typeof createRoutineRepository>;

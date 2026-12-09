@@ -504,5 +504,3 @@ export function createHistoryRepository(ctx: RepositoryContext) {
   };
   return api;
 }
-
-export type HistoryRepository = ReturnType<typeof createHistoryRepository>;

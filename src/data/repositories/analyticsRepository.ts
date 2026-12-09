@@ -26,9 +26,9 @@ export type SessionPoint = {
 };
 
 /** Completed working sets (no warm-ups) per primary muscle in a range. */
-export type MuscleSets = { muscle: MuscleGroup; sets: number };
+type MuscleSets = { muscle: MuscleGroup; sets: number };
 
-export type ExercisePoint = {
+type ExercisePoint = {
   sessionId: string;
   performedAt: number;
   /** Heaviest completed working set (with ≥1 rep). */
@@ -43,7 +43,7 @@ export type ExercisePoint = {
   sets: number;
 };
 
-export type ExerciseStats = {
+type ExerciseStats = {
   timesPerformed: number;
   firstPerformedAt: number | null;
   lastPerformedAt: number | null;
@@ -259,5 +259,3 @@ export function createAnalyticsRepository(ctx: RepositoryContext) {
     },
   };
 }
-
-export type AnalyticsRepository = ReturnType<typeof createAnalyticsRepository>;

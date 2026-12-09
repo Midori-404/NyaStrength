@@ -39,9 +39,9 @@ import type { TableName } from '../events';
 import type { RepositoryContext } from './context';
 
 /** app_kv keys that describe the user's data (not device preferences). */
-export const USER_DATA_KV_KEYS = ['sync.owner', 'rest-timer'];
+const USER_DATA_KV_KEYS = ['sync.owner', 'rest-timer'];
 
-export const USER_DATA_TABLES: TableName[] = [
+const USER_DATA_TABLES: TableName[] = [
   'profile',
   'exercises',
   'exercise_favorites',
@@ -66,7 +66,7 @@ export const USER_DATA_TABLES: TableName[] = [
  * recreates the default profile. Built-in exercises and measurement types stay.
  * Children are deleted before parents so foreign keys are never violated.
  */
-export async function wipeUserData(tx: Queryable, now: number): Promise<void> {
+async function wipeUserData(tx: Queryable, now: number): Promise<void> {
   await tx.delete(personalRecords).run();
   await tx.delete(userAchievements).run();
   await tx.delete(workoutNotes).run();
@@ -92,7 +92,7 @@ export async function wipeUserData(tx: Queryable, now: number): Promise<void> {
 // ---------------------------------------------------------------------------------------------
 
 export const BACKUP_FORMAT = 'nyastrength-backup';
-export const BACKUP_VERSION = 1;
+const BACKUP_VERSION = 1;
 
 /**
  * A full backup: every synced table in the same row format the cloud uses (snake_case,
@@ -113,7 +113,7 @@ const backupSchema = z.object({
   tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
 });
 
-export type RestoreSummary = {
+type RestoreSummary = {
   workouts: number;
   sets: number;
   routines: number;

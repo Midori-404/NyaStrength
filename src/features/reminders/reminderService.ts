@@ -28,7 +28,7 @@ export const unavailableScheduler: ReminderScheduler = {
   cancel: async () => undefined,
 };
 
-export function reminderContent(r: Pick<ReminderView, 'templateName'>): ReminderContent {
+function reminderContent(r: Pick<ReminderView, 'templateName'>): ReminderContent {
   return {
     title: 'Time to train',
     body: r.templateName

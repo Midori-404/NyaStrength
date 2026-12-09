@@ -13,7 +13,7 @@ import { formatDuration, formatPrevious, loadColumnLabel } from './format';
 import { ColumnHeader, SetRow, columnsFor, type SetRowProps } from './SetRow';
 import type { SetField } from './keypad';
 
-export type ExerciseCardProps = {
+type ExerciseCardProps = {
   exercise: SessionExerciseView;
   unit: WeightUnit;
   showRir: boolean;

@@ -19,7 +19,7 @@ export function keyboardOverlap(viewBottom: number, keyboardTop: number): number
 const SHOW = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
 const HIDE = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
 
-export type KeyboardInset = {
+type KeyboardInset = {
   /** Bottom padding to add to the view. */
   inset: number;
   /** Top edge of the keyboard in window coordinates, or null when it's hidden. */

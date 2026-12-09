@@ -5,7 +5,7 @@ import { exercises } from '@/db/schema';
 import { readSeedVersion } from '@/db/seed/seed';
 import type { RepositoryContext } from './context';
 
-export type DatabaseInfo = {
+type DatabaseInfo = {
   migrationsApplied: number;
   seedVersion: number | null;
   builtinExercises: number;

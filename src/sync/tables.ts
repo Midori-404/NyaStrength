@@ -40,7 +40,7 @@ type Columns = Record<string, SQLiteColumn>;
 const cols = (t: SQLiteTable) => getTableColumns(t) as unknown as Columns;
 
 /** Columns that exist only on the device. */
-export const LOCAL_ONLY_COLUMNS = new Set(['_dirty', 'server_rev', 'is_builtin']);
+const LOCAL_ONLY_COLUMNS = new Set(['_dirty', 'server_rev', 'is_builtin']);
 
 /** Parent before child: the order rows are pushed in. */
 export const SYNC_TABLES: readonly SyncTableSpec[] = [

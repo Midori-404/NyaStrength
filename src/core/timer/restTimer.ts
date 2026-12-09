@@ -8,7 +8,7 @@
 import { z } from 'zod';
 
 export const REST_PRESETS_SECONDS = [30, 60, 90, 120, 180] as const;
-export const MAX_REST_SECONDS = 60 * 60;
+const MAX_REST_SECONDS = 60 * 60;
 
 export const restTimerStateSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('idle') }),

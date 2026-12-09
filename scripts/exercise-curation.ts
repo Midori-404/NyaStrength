@@ -45,7 +45,7 @@ export const RENAMES: Record<string, string> = {
   'Dips - Chest Version': 'Dip (Chest)',
 };
 
-export type CuratedExercise = {
+type CuratedExercise = {
   name: string;
   primaryMuscle: MuscleGroup;
   secondaryMuscles: MuscleGroup[];

@@ -15,7 +15,7 @@
 
 export type PlateSpec = { weight: number; pairs: number };
 
-export type PlateInput = {
+type PlateInput = {
   target: number;
   barWeight: number;
   /** Weight of ONE collar; two are used. 0 when collars are not counted. */
@@ -34,7 +34,7 @@ export type Loading = {
   total: number;
 };
 
-export type PlateResult =
+type PlateResult =
   | { kind: 'exact'; loading: Loading }
   | { kind: 'inexact'; requested: number; below: Loading | null; above: Loading | null }
   | { kind: 'invalid'; reason: 'not_a_number' | 'below_bar'; minimum: number };

@@ -1,7 +1,7 @@
 import type { createTestRepos } from './testRepos';
 
 type T = Awaited<ReturnType<typeof createTestRepos>>;
-export type LoggedSet = {
+type LoggedSet = {
   weightKg?: number | null;
   reps?: number | null;
   durationSeconds?: number | null;

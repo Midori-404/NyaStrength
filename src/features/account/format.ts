@@ -2,7 +2,7 @@ import { formatDistanceStrict } from 'date-fns';
 
 import type { AccountState } from './cloudController';
 
-export type SyncSummary = {
+type SyncSummary = {
   label: string;
   detail: string | null;
   tone: 'accent' | 'secondary' | 'danger';
@@ -70,7 +70,7 @@ export function validateEmail(email: string): string | null {
   return null;
 }
 
-export const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 8;
 
 export function validatePassword(password: string): string | null {
   if (password.length < MIN_PASSWORD) return `Use at least ${MIN_PASSWORD} characters`;

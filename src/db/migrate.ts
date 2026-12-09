@@ -10,16 +10,16 @@ import { sql } from 'drizzle-orm';
 import type { DatabaseGate } from './gate';
 import type { Queryable } from './types';
 
-export const MIGRATIONS_TABLE = '__drizzle_migrations';
+const MIGRATIONS_TABLE = '__drizzle_migrations';
 
 export type MigrationBundle = {
   journal: { entries: { idx: number; when: number; tag: string; breakpoints: boolean }[] };
   migrations: Record<string, string>;
 };
 
-export type MigrationStep = { tag: string; statements: string[]; folderMillis: number };
+type MigrationStep = { tag: string; statements: string[]; folderMillis: number };
 
-export function readMigrations(bundle: MigrationBundle): MigrationStep[] {
+function readMigrations(bundle: MigrationBundle): MigrationStep[] {
   return bundle.journal.entries.map((entry) => {
     const key = `m${entry.idx.toString().padStart(4, '0')}`;
     const query = bundle.migrations[key];

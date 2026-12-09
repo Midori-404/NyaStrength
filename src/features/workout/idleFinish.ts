@@ -2,7 +2,7 @@ import { isIdleTooLong } from '@/core/session/idle';
 import type { Repositories } from '@/data/repositories';
 import type { SessionSummary } from '@/data/repositories/sessionRepository';
 
-export type IdleFinish = { summary: SessionSummary; idleMinutes: number };
+type IdleFinish = { summary: SessionSummary; idleMinutes: number };
 
 /**
  * Finishes the open workout if it has been idle for longer than the user's setting. It ends

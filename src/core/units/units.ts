@@ -8,7 +8,7 @@
 import type { UnitSystem } from '../domain/enums';
 
 export type WeightUnit = UnitSystem; // 'kg' | 'lb'
-export type LengthUnit = 'cm' | 'in';
+type LengthUnit = 'cm' | 'in';
 
 /** Exact international avoirdupois pound definition. */
 export const KG_PER_LB = 0.45359237;
@@ -16,8 +16,8 @@ export const KG_PER_LB = 0.45359237;
 export const CM_PER_IN = 2.54;
 
 /** Upper bound for any single set load (kg). Generous: world-record lifts are < 600 kg. */
-export const MAX_WEIGHT_KG = 2000;
-export const MAX_REPS = 1000;
+const MAX_WEIGHT_KG = 2000;
+const MAX_REPS = 1000;
 
 export function toKg(value: number, unit: WeightUnit): number {
   return unit === 'kg' ? value : value * KG_PER_LB;
@@ -83,7 +83,7 @@ export function formatLargeNumber(value: number): string {
   return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-export type ParseResult = { ok: true; value: number } | { ok: false; error: string };
+type ParseResult = { ok: true; value: number } | { ok: false; error: string };
 
 /**
  * Parse a user-typed number. Accepts "82.5", "82,5" (comma decimal), surrounding spaces.

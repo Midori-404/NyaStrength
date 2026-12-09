@@ -98,8 +98,8 @@ export const dialogs = {
   },
 };
 
-export type ToastTone = 'default' | 'success' | 'error';
-export type Toast = {
+type ToastTone = 'default' | 'success' | 'error';
+type Toast = {
   id: number;
   message: string;
   tone: ToastTone;

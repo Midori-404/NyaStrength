@@ -7,7 +7,7 @@ import type { Repositories } from '../repositories';
 import type { SessionView } from '../repositories/sessionRepository';
 import { queryKeys } from './keys';
 
-export const SESSION_TABLES = [
+const SESSION_TABLES = [
   'workout_sessions',
   'workout_session_exercises',
   'workout_sets',
@@ -23,16 +23,6 @@ export function useActiveSession() {
   return useQuery({
     queryKey: queryKeys.activeSession,
     queryFn: () => repos.sessions.getActive(),
-    meta: { tables: SESSION_TABLES },
-  });
-}
-
-export function useSession(id: string | undefined) {
-  const repos = useRepositories();
-  return useQuery({
-    queryKey: queryKeys.session(id ?? ''),
-    queryFn: () => repos.sessions.get(id!),
-    enabled: Boolean(id),
     meta: { tables: SESSION_TABLES },
   });
 }
@@ -80,7 +70,7 @@ async function patchCachedSet(client: QueryClient, setId: string, update: SetUpd
 }
 
 /** Workout actions with optimistic updates for the hot path (editing and completing sets). */
-export function createSessionActions(repos: Repositories, client: QueryClient) {
+function createSessionActions(repos: Repositories, client: QueryClient) {
   const rollback = () => client.invalidateQueries({ queryKey: queryKeys.activeSession });
   return {
     async updateSet(setId: string, patch: SetPatch) {

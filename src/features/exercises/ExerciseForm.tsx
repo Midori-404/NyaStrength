@@ -37,7 +37,7 @@ import {
   spacing,
 } from '@/ui';
 
-export const LOAD_TYPE_LABELS: Record<LoadType, { title: string; hint: string }> = {
+const LOAD_TYPE_LABELS: Record<LoadType, { title: string; hint: string }> = {
   weight_reps: { title: 'Weight × reps', hint: 'Barbell, dumbbell, machine, cable…' },
   bodyweight_reps: { title: 'Bodyweight reps', hint: 'Push-ups, sit-ups. Optional added weight.' },
   weighted_bodyweight: { title: 'Weighted bodyweight', hint: 'Log the added weight (belt, vest).' },
@@ -48,7 +48,7 @@ export const LOAD_TYPE_LABELS: Record<LoadType, { title: string; hint: string }>
   duration: { title: 'Duration', hint: 'Holds and timed sets (plank).' },
 };
 
-export type ExerciseFormValues = {
+type ExerciseFormValues = {
   name: string;
   primaryMuscle: MuscleGroup | null;
   secondaryMuscles: MuscleGroup[];

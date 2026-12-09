@@ -25,7 +25,7 @@ export const TABLE_NAMES = [
 ] as const;
 export type TableName = (typeof TABLE_NAMES)[number];
 
-export type ChangeListener = (tables: ReadonlySet<TableName>) => void;
+type ChangeListener = (tables: ReadonlySet<TableName>) => void;
 
 export class ChangeBus {
   private listeners = new Set<ChangeListener>();

@@ -118,7 +118,7 @@ export type SessionView = {
   lastActivityAt: number;
 };
 
-export type SessionListItem = {
+type SessionListItem = {
   id: string;
   name: string;
   startedAt: number;
@@ -189,7 +189,7 @@ const idList = (ids: readonly string[]) =>
  * sets. Only workouts BEFORE `before` count, so an old workout viewed in History compares
  * against what came before it, never against the future.
  */
-export async function recentPerformances(
+async function recentPerformances(
   db: Queryable,
   exerciseIds: readonly string[],
   options: { excludeSessionId: string | null; before: number | null; limit?: number },
@@ -247,7 +247,7 @@ export async function recentPerformances(
 }
 
 /** All-time heaviest working set and best e1RM per exercise, before a point in time. */
-export async function exerciseBests(
+async function exerciseBests(
   db: Queryable,
   exerciseIds: readonly string[],
   options: { excludeSessionId: string | null; before: number | null; formula: E1rmFormula },
@@ -305,7 +305,7 @@ async function previousPerformance(
 }
 
 /** The profile's unit: the default for new workouts and for workouts logged before units. */
-export async function defaultUnit(db: Queryable): Promise<UnitSystem> {
+async function defaultUnit(db: Queryable): Promise<UnitSystem> {
   const row = await db
     .select({ unit: profile.unitSystem })
     .from(profile)
@@ -314,7 +314,7 @@ export async function defaultUnit(db: Queryable): Promise<UnitSystem> {
   return row?.unit ?? 'kg';
 }
 
-export async function loadSession(db: Queryable, sessionId: string): Promise<SessionView | null> {
+async function loadSession(db: Queryable, sessionId: string): Promise<SessionView | null> {
   const s = await db
     .select()
     .from(workoutSessions)
@@ -583,7 +583,7 @@ function requiredValues(loadType: LoadType) {
   };
 }
 
-export function computeTotals(view: SessionView) {
+function computeTotals(view: SessionView) {
   const per: Record<string, Totals> = {};
   for (const e of view.exercises) per[e.id] = exerciseTotals(e.sets, e.loadType, view.bodyweightKg);
   return { per, total: sumTotals(Object.values(per)) };
@@ -1457,5 +1457,3 @@ export function createSessionRepository(ctx: RepositoryContext) {
   };
   return api;
 }
-
-export type SessionRepository = ReturnType<typeof createSessionRepository>;

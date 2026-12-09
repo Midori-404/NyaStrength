@@ -11,7 +11,7 @@ import { ChartCard, ColumnChart, LineChart, StatTile, spacing } from '@/ui';
 
 const day = (t: number) => format(t, 'd MMM');
 
-export type TrainingData = {
+type TrainingData = {
   points: SessionPoint[];
   per: 'week' | 'month';
   buckets: { x: number; total: number; count: number }[];

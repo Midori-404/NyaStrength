@@ -37,7 +37,7 @@ export type AppServices = {
   dispose: () => void;
 };
 
-export type AppServicesOptions = {
+type AppServicesOptions = {
   gcTime?: number;
   /** Cloud backend (Supabase in the app); null/absent = offline-only build. */
   makeCloud?: (repositories: Repositories) => Cloud | null;
@@ -49,7 +49,7 @@ export type AppServicesOptions = {
 };
 
 /** Notifier used when none is supplied (tests, platforms without notifications). */
-export const silentNotifier: RestNotifier = {
+const silentNotifier: RestNotifier = {
   schedule: async () => null,
   cancel: async () => undefined,
   alertNow: () => undefined,

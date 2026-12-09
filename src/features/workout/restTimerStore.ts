@@ -37,7 +37,7 @@ export type RestNotifier = {
   pending?(): Promise<{ id: string; endsAt: number } | null>;
 };
 
-export type RestTimerKv = {
+type RestTimerKv = {
   get<T>(key: string, schema: z.ZodType<T>): Promise<T | null>;
   set(key: string, value: unknown): Promise<void>;
 };

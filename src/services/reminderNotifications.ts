@@ -8,7 +8,7 @@ import { expoWeekdays } from '@/core/reminders/reminders';
 import type { ReminderScheduler } from '@/features/reminders/reminderService';
 import { notificationPermission } from './restNotifications';
 
-export const REMINDER_CHANNEL_ID = 'workout-reminders';
+const REMINDER_CHANNEL_ID = 'workout-reminders';
 
 export function createDeviceReminderScheduler(): ReminderScheduler {
   if (Platform.OS === 'web') {

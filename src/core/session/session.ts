@@ -69,7 +69,7 @@ export function blocksOf<T extends Pick<FlowExercise, 'supersetGroupId'>>(
   return blocks;
 }
 
-export type BlockKind = 'straight' | 'superset' | 'triset' | 'giant';
+type BlockKind = 'straight' | 'superset' | 'triset' | 'giant';
 
 export function blockKind(size: number): BlockKind {
   if (size <= 1) return 'straight';
@@ -97,7 +97,7 @@ export function supersetLabels(exercises: readonly Pick<FlowExercise, 'id' | 'su
   return labels;
 }
 
-export type FlowDecision = {
+type FlowDecision = {
   /** Start the rest timer now? False between exercises of the same superset round. */
   startRest: boolean;
   restSeconds: number | null;
@@ -175,7 +175,7 @@ export type PreviousSet = {
   reps: number | null;
   durationSeconds: number | null;
 };
-export type SetTargets = {
+type SetTargets = {
   targetWeightKg: number | null;
   targetRepsMin: number | null;
   targetRepsMax: number | null;

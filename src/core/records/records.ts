@@ -52,7 +52,7 @@ export type RecordEvent = {
   achievedAt: number;
 };
 
-export function recordTypesFor(loadType: LoadType): RecordType[] {
+function recordTypesFor(loadType: LoadType): RecordType[] {
   switch (loadType) {
     case 'weight_reps':
     case 'weighted_bodyweight':

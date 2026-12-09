@@ -19,7 +19,7 @@ export type EditingCell = {
 };
 
 /** Best weight / e1RM already celebrated per session-exercise (avoids repeat PR toasts). */
-export type Announced = { weightKg: number; e1rm: number };
+type Announced = { weightKg: number; e1rm: number };
 
 type WorkoutUi = {
   editing: EditingCell | null;

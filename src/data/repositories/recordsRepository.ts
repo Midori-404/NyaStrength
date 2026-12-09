@@ -91,5 +91,3 @@ export function createRecordsRepository(ctx: RepositoryContext) {
     },
   };
 }
-
-export type RecordsRepository = ReturnType<typeof createRecordsRepository>;

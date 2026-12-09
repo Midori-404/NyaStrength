@@ -58,7 +58,7 @@ export function setVolumeKg(
 
 export type Totals = { volumeKg: number; sets: number; reps: number };
 
-export const EMPTY_TOTALS: Totals = { volumeKg: 0, sets: 0, reps: 0 };
+const EMPTY_TOTALS: Totals = { volumeKg: 0, sets: 0, reps: 0 };
 
 export function exerciseTotals(
   sets: readonly VolumeSet[],

@@ -102,5 +102,3 @@ export function createRemindersRepository(ctx: RepositoryContext) {
   };
   return api;
 }
-
-export type RemindersRepository = ReturnType<typeof createRemindersRepository>;

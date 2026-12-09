@@ -13,7 +13,7 @@ const ROWS: Key[][] = [
   ['.', '0', 'backspace'],
 ];
 
-export type KeypadProps = {
+type KeypadProps = {
   title: string;
   value: string;
   placeholder: string;

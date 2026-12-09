@@ -6,7 +6,7 @@ import { startOfWeek } from 'date-fns';
 
 import { builtinIds } from '../../lib/deterministicIds';
 
-export type BadgeDefinition = {
+type BadgeDefinition = {
   key: string;
   title: string;
   description: string;
@@ -138,7 +138,7 @@ export type BadgeInputs = {
   weekStartsOn: 0 | 1 | 6;
 };
 
-export type EarnedBadge = { key: string; achievedAt: number; sourceId: string | null };
+type EarnedBadge = { key: string; achievedAt: number; sourceId: string | null };
 
 export function computeBadges(input: BadgeInputs): EarnedBadge[] {
   const earned = new Map<string, EarnedBadge>();

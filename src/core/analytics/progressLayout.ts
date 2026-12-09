@@ -57,9 +57,7 @@ export const DEFAULT_PROGRESS_LAYOUT: ProgressLayout = PROGRESS_SECTIONS.map((id
 }));
 
 /** Loose schema: unknown ids are tolerated here and dropped by normalizeProgressLayout. */
-export const storedProgressLayoutSchema = z.array(
-  z.object({ id: z.string(), visible: z.boolean() }),
-);
+const storedProgressLayoutSchema = z.array(z.object({ id: z.string(), visible: z.boolean() }));
 
 /**
  * Keeps the stored order, drops unknown and duplicate ids, and appends sections the stored

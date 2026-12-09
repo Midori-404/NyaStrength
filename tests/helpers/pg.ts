@@ -19,7 +19,7 @@ const MIGRATIONS = fs
   .sort()
   .map((f) => fs.readFileSync(path.join(ROOT, 'supabase/migrations', f), 'utf8'));
 
-export const pgUrl = process.env.TEST_DATABASE_URL;
+const pgUrl = process.env.TEST_DATABASE_URL;
 
 /** `describe` when a Postgres server is available, otherwise `describe.skip` with a notice. */
 export const describeWithPostgres: jest.Describe = pgUrl

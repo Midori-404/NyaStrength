@@ -3,7 +3,7 @@
  * quote or line break (quotes doubled). Text that a spreadsheet would run as a formula
  * (starting with = + - @, tab or CR) is prefixed with an apostrophe; numbers are written as-is.
  */
-export type CsvValue = string | number | boolean | null | undefined;
+type CsvValue = string | number | boolean | null | undefined;
 
 export function csvCell(value: CsvValue): string {
   if (value === null || value === undefined) return '';

@@ -93,7 +93,7 @@ export function toCloudError(error: unknown): CloudError {
 const userOf = (session: Session | null): CloudUser | null =>
   session ? { id: session.user.id, email: session.user.email ?? null } : null;
 
-export function createSupabaseAuth(client: SupabaseClient, links: CloudLinks): AuthApi {
+function createSupabaseAuth(client: SupabaseClient, links: CloudLinks): AuthApi {
   return {
     async currentUser() {
       const { data } = await client.auth.getSession();

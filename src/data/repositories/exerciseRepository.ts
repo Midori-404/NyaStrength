@@ -56,7 +56,7 @@ export type ExerciseDetail = ExerciseListItem & {
   incrementKg: number | null;
 };
 
-export type ExerciseHistoryEntry = {
+type ExerciseHistoryEntry = {
   sessionId: string;
   sessionName: string;
   startedAt: number;
@@ -430,5 +430,3 @@ export function createExerciseRepository(ctx: RepositoryContext) {
     },
   };
 }
-
-export type ExerciseRepository = ReturnType<typeof createExerciseRepository>;

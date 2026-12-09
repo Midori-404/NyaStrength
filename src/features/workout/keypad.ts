@@ -7,7 +7,7 @@ import { fromKg, formatNumber, toKg, type WeightUnit } from '@/core/units/units'
 export type SetField = 'weight' | 'reps' | 'rir' | 'rpe' | 'duration';
 export type Key = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'backspace';
 
-export type FieldSpec = {
+type FieldSpec = {
   decimals: number;
   maxLength: number;
   /** Step for the − / + buttons, in display units. */
@@ -80,7 +80,7 @@ export function stepBuffer(
 
 // ---- Conversion between stored values and display buffers ----
 
-export type SetValues = {
+type SetValues = {
   weightKg: number | null;
   reps: number | null;
   rir: number | null;

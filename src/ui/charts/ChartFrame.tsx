@@ -5,7 +5,7 @@ import { Text } from '../components/Text';
 import { colors, radius, spacing } from '../theme/tokens';
 import { clampTooltip } from './geometry';
 
-export const TOOLTIP_WIDTH = 132;
+const TOOLTIP_WIDTH = 132;
 
 /** Measures width and turns touches into an x position (crosshair follows the finger). */
 export function ChartFrame({

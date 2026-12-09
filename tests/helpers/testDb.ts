@@ -14,7 +14,7 @@ import type { Queryable } from '@/db/types';
 export const TEST_NOW = Date.UTC(2026, 9, 31, 12, 0, 0);
 export const bundle = migrations as MigrationBundle;
 
-export type TestDb = { sqlite: Database.Database; db: Queryable; gate: DatabaseGate };
+type TestDb = { sqlite: Database.Database; db: Queryable; gate: DatabaseGate };
 
 /** SqlTransport over better-sqlite3, honouring the sqlite-proxy row contract. */
 export function createBetterSqliteTransport(sqlite: Database.Database): SqlTransport {

@@ -12,7 +12,7 @@ import { newId } from '@/lib/ids';
 import { deleteStamp, insertStamp, updateStamp, type RepositoryContext } from './context';
 import { live } from './shared';
 
-export type MetricTypeView = {
+type MetricTypeView = {
   id: string;
   key: string | null;
   name: string;
@@ -22,7 +22,7 @@ export type MetricTypeView = {
   previous: { value: number; measuredAt: number } | null;
 };
 
-export type MetricEntry = {
+type MetricEntry = {
   id: string;
   typeId: string;
   value: number;
@@ -233,5 +233,3 @@ export function createBodyRepository(ctx: RepositoryContext) {
     },
   };
 }
-
-export type BodyRepository = ReturnType<typeof createBodyRepository>;
