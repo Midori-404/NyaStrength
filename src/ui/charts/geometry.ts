@@ -4,7 +4,7 @@
 import { niceTicks } from '@/core/analytics/analytics';
 
 export type Point = { x: number; y: number };
-type Box = {
+export type Box = {
   left: number;
   right: number;
   top: number;

@@ -1,8 +1,9 @@
 import { memo, useMemo, useState } from 'react';
-import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { compactNumber, downsample } from '@/core/analytics/analytics';
+import { downsample } from '@/core/analytics/analytics';
 import { colors, fonts } from '../theme/tokens';
+import { YAxisGrid } from './YAxisGrid';
 import { ChartFrame } from './ChartFrame';
 import { areaPath, linePath, nearestIndex, plotBox, scale, yAxis, type Point } from './geometry';
 
@@ -93,28 +94,7 @@ export const LineChart = memo(function LineChart({
     >
       {geo ? (
         <Svg width={width} height={height}>
-          {geo.ticks.map((t) => (
-            <G key={t}>
-              <Line
-                x1={geo.box.left}
-                x2={geo.box.right}
-                y1={geo.y(t)}
-                y2={geo.y(t)}
-                stroke={colors.border}
-                strokeWidth={1}
-              />
-              <SvgText
-                x={geo.box.left - 6}
-                y={geo.y(t) + 3.5}
-                fontSize={10}
-                fontFamily={fonts.regular}
-                fill={colors.textTertiary}
-                textAnchor="end"
-              >
-                {compactNumber(t)}
-              </SvgText>
-            </G>
-          ))}
+          <YAxisGrid ticks={geo.ticks} y={geo.y} box={geo.box} />
           <SvgText
             x={geo.box.left}
             y={height - 6}
