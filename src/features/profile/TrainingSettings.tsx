@@ -1,18 +1,21 @@
 import { StyleSheet, View } from 'react-native';
 
 import type { TrainingPreferences } from '@/core/domain/settings';
+import { IDLE_FINISH_CHOICES, idleLabel } from '@/core/session/idle';
 import { E1RM_FORMULA_LABELS } from '@/core/e1rm/e1rm';
 import { useProfile, useUpdateProfile, useUpdateTrainingPrefs } from '@/data/queries/profile';
 import { useRepositories } from '@/data/RepositoryProvider';
 import { formatDuration } from '@/features/workout/format';
 import {
   Card,
+  ListRow,
   SectionHeader,
   SegmentedControl,
   Stepper,
   SwitchRow,
   Text,
   colors,
+  dialogs,
   spacing,
   toast,
 } from '@/ui';
@@ -68,7 +71,28 @@ export function WorkoutSettings() {
           title="Keep screen on"
           value={prefs.keepScreenAwake}
           onChange={(v) => setPref({ keepScreenAwake: v })}
+        />
+        <ListRow
+          title="Finish idle workouts"
+          subtitle="Ends at your last activity, so idle time isn't counted"
+          value={idleLabel(prefs.autoFinishIdleMinutes)}
+          onPress={() =>
+            dialogs.actions({
+              title: 'Finish a workout after no activity for',
+              message:
+                'A forgotten workout is saved as it was at your last set or change. Paused workouts are never finished.',
+              actions: IDLE_FINISH_CHOICES.map((m) => ({
+                label: m === null ? 'Never (off)' : idleLabel(m),
+                icon:
+                  m === prefs.autoFinishIdleMinutes
+                    ? ('checkmark' as const)
+                    : ('ellipse-outline' as const),
+                onPress: () => setPref({ autoFinishIdleMinutes: m }),
+              })),
+            })
+          }
           divider={false}
+          testID="idle-finish"
         />
       </Card>
 

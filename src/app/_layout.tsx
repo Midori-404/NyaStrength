@@ -20,6 +20,7 @@ import { ReminderWatcher } from '@/features/reminders/ReminderWatcher';
 import { sheetScreenOptions } from '@/lib/navigation/sheetScreen';
 import { ServicesProvider } from '@/features/boot/ServicesProvider';
 import { useAppServices } from '@/features/boot/useAppServices';
+import { IdleWorkoutWatcher } from '@/features/workout/IdleWorkoutWatcher';
 import { RestTimerWatcher } from '@/features/workout/RestTimerWatcher';
 import { initNotifications } from '@/services/restNotifications';
 import { ErrorState, OverlayHost, colors } from '@/ui';
@@ -96,6 +97,7 @@ export default function RootLayout() {
                   <Stack.Screen name="exercises/pick" options={sheetScreenOptions} />
                 </Stack>
                 <RestTimerWatcher />
+                <IdleWorkoutWatcher />
                 <CloudSyncWatcher />
                 <ReminderWatcher />
                 <OverlayHost />

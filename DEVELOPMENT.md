@@ -2,7 +2,7 @@
 
 ## Current phase
 
-**Screen clean-up is complete** (your request: less clutter on every screen, previewed and approved as before/after mock-ups). Every main screen now has one main action, settings live on their own pages, and long lists are grouped or folded. Please run [checklist section K](#full-device-checklist) on your phone. Alarm Phases A–C are complete and awaiting your test (sections H–J); Phase D (iPhone) is paused by your choice.
+**Screen clean-up is complete** (your request: less clutter on every screen, previewed and approved as before/after mock-ups). Every main screen now has one main action, settings live on their own pages, and long lists are grouped or folded. Please run [checklist sections K and L](#full-device-checklist) on your phone (L: the new **Finish idle workouts** setting). Alarm Phases A–C are complete and awaiting your test (sections H–J); Phase D (iPhone) is paused by your choice.
 
 | Alarm phase                                                                        | Status                          |
 | ---------------------------------------------------------------------------------- | ------------------------------- |
@@ -260,9 +260,23 @@ Run these in Expo Go (or a development build) on a phone, ideally on both iOS an
 67. **New exercise**: name, then three rows (muscle, equipment, how it's logged) that open a list; **More details (optional)** for the rest.
 68. **Alarm sound & vibration** (Android): two switches, three rows (Sound, Vibration, Snooze & duration) and Test alarm.
 
+**L. Finish idle workouts**
+
+69. Profile → **Workout** → **Finish idle workouts** shows 30 min; choose **15 min**.
+70. Start a workout, complete a set, note the clock (say 3:10), leave the app for 20 minutes, then open it: the workout was finished; the message says so; History shows it as **3 min**, not 23.
+71. Pause a workout and wait longer than the idle time: it stays open. Start one without completing any set: it stays open too.
+
 ---
 
 ## Completed features
+
+### Finish idle workouts (your request)
+
+- **Profile → Workout → Finish idle workouts:** 15, 30, 45 min, 1 h, 1 h 30, 2 h or off (30 min by default).
+- A workout with no activity for that long is finished and **ends at its last activity**, so the idle time is not part of its duration (1:50 at the last set + 30 min idle → saved as 1:50). Activity = any change to the workout: a set completed or edited, an exercise or note added, pause, resume, rename (the rows' `updated_at`; sync does not change it).
+- Paused workouts are never finished (pausing means "I'm coming back"); a workout with no completed set stays open (there is nothing to save).
+- Checked every minute while the app is open and whenever it returns to the foreground; the app can't run while closed, but the saved end time is the same. A message says what happened (with **View**); on the workout screen it opens the summary.
+- Tests: the 1:50 example exactly, edits counting as activity, pauses excluded, off / empty workouts left open, end-time validation, the setting, the watcher.
 
 ### Screen clean-up (your request)
 

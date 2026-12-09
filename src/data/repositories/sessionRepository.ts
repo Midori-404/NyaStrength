@@ -111,6 +111,11 @@ export type SessionView = {
   exercises: SessionExerciseView[];
   /** Notes about the whole workout (not tied to an exercise). */
   notes: NoteView[];
+  /**
+   * Last time anything in the workout changed: a set completed or edited, an exercise added,
+   * a pause, resume or rename. An idle workout is finished at this time (core/session/idle).
+   */
+  lastActivityAt: number;
 };
 
 export type SessionListItem = {
@@ -332,6 +337,7 @@ export async function loadSession(db: Queryable, sessionId: string): Promise<Ses
       startedAt: workoutSessionExercises.startedAt,
       completedAt: workoutSessionExercises.completedAt,
       templateExerciseId: workoutSessionExercises.templateExerciseId,
+      updatedAt: workoutSessionExercises.updatedAt,
     })
     .from(workoutSessionExercises)
     .innerJoin(exercises, eq(exercises.id, workoutSessionExercises.exerciseId))
@@ -377,11 +383,20 @@ export async function loadSession(db: Queryable, sessionId: string): Promise<Ses
     createdAt: n.createdAt,
   });
 
+  const lastActivityAt = Math.max(
+    s.startedAt,
+    s.updatedAt,
+    ...exRows.map((e) => e.updatedAt),
+    ...setRows.map((r) => Math.max(r.updatedAt, r.completedAt ?? 0)),
+    ...noteRows.map((n) => n.updatedAt),
+  );
+
   return {
     id: s.id,
     name: s.name,
     templateId: s.templateId,
     status: s.status,
+    lastActivityAt,
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     pausedAt: s.pausedAt,
@@ -391,7 +406,7 @@ export async function loadSession(db: Queryable, sessionId: string): Promise<Ses
     totalVolumeKg: s.totalVolumeKg,
     totalSets: s.totalSets,
     totalReps: s.totalReps,
-    exercises: exRows.map((e) => ({
+    exercises: exRows.map(({ updatedAt: _updated, ...e }) => ({
       ...e,
       sets: setRows
         .filter((r) => r.sessionExerciseId === e.id)
@@ -1242,10 +1257,23 @@ export function createSessionRepository(ctx: RepositoryContext) {
      * are removed (skipped exercises are kept as a record), totals are computed and cached.
      * Requires at least one completed set; an empty workout should be cancelled instead.
      */
-    async finish(sessionId: string): Promise<SessionSummary> {
+    async finish(
+      sessionId: string,
+      options: {
+        /**
+         * When the workout ended, if earlier than now: an idle workout ends at its last
+         * activity, so the idle time is not part of its duration.
+         */
+        endedAt?: number;
+      } = {},
+    ): Promise<SessionSummary> {
       await ctx.gate.write(async (tx) => {
         const s = await requireOpenSession(tx, sessionId);
         const now = ctx.now();
+        const endAt = options.endedAt ?? now;
+        if (endAt < s.startedAt || endAt > now) {
+          throw new ValidationError('The end time must be between the start and now');
+        }
         const view = (await loadSession(tx, sessionId))!;
         const completedCount = view.exercises.reduce(
           (n, e) => n + e.sets.filter((x) => x.isCompleted).length,
@@ -1294,13 +1322,13 @@ export function createSessionRepository(ctx: RepositoryContext) {
         const { total } = computeTotals(finalView);
         const pause =
           s.status === 'paused'
-            ? resumePatch(s, now)
+            ? resumePatch(s, Math.max(endAt, s.pausedAt ?? endAt))
             : { pausedAt: null, totalPausedMs: s.totalPausedMs };
         await tx
           .update(workoutSessions)
           .set({
             status: 'completed',
-            endedAt: now,
+            endedAt: endAt,
             ...pause,
             totalVolumeKg: total.volumeKg,
             totalSets: total.sets,

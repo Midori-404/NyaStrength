@@ -40,6 +40,11 @@ export const trainingPreferencesSchema = z.object({
     .object({ min: z.number().int().min(1).max(100), max: z.number().int().min(1).max(100) })
     .refine((r) => r.min <= r.max, 'min must be ≤ max'),
   targetRir: z.number().int().min(0).max(10),
+  /**
+   * Finish an open workout after this many minutes without activity (it ends at the last
+   * activity, so the idle time is not counted). Null = never.
+   */
+  autoFinishIdleMinutes: z.number().int().min(5).max(600).nullable(),
 });
 export type TrainingPreferences = z.infer<typeof trainingPreferencesSchema>;
 
@@ -71,6 +76,7 @@ export const DEFAULT_TRAINING_PREFERENCES: TrainingPreferences = {
   showRpe: false,
   defaultRepRange: { min: 8, max: 12 },
   targetRir: 1,
+  autoFinishIdleMinutes: 30,
 };
 
 /** Parse stored JSON, falling back to defaults field-by-field rather than failing. */
